@@ -105,6 +105,12 @@ fn run(a: &mut app::App, w: &[String]) {
             let b = win.global::<Booth>();
             println!("[{}] nền {} đang '{}' bận {} màu {} engine {:?}", arg(1), b.get_backdrops().iter().map(|x| format!("{} {}×{}", x.id, x.thumb.size().width, x.thumb.size().height)).collect::<Vec<_>>().join(", "), b.get_backdrop_id(), b.get_backdrop_busy(), b.get_background_index(), a.engine.settings().backdrop.as_ref().map(|b| b.id.clone()));
         }
+        "update" => {
+            use slint::Model;
+            let (c, b) = (win.global::<Config>(), win.global::<Booth>());
+            println!("[{}] {:?} chấm {} '{}' {} {} | {:.2} '{}' | lỗi '{}' | {} | tự {} | hỏi {} cập nhật {} chưa lưu {} | gợi ý '{}' | {:?}", arg(1), c.get_update_state(), c.get_has_update(), c.get_update_version(), c.get_update_date(), c.get_update_size(),
+                c.get_update_progress(), c.get_update_progress_text(), c.get_update_error(), c.get_update_when(), c.get_update_auto(), b.get_exit_asking(), b.get_exit_updating(), b.get_exit_unsaved(), c.get_update_hint(), c.get_update_notes().iter().collect::<Vec<_>>());
+        }
         "check" => {
             use slint::Model;
             let c = win.global::<Config>();
@@ -195,7 +201,7 @@ fn run(a: &mut app::App, w: &[String]) {
             let v2 = arg(3).parse::<f32>().unwrap_or(0.0);
             let cfg = win.as_weak();
             later(Box::new(move |b| match n.as_str() {
-                "settings" | "settings-close" | "lang" | "reset-all" | "sound" | "format" | "quality" | "singles" | "auto-save" | "dir-default" | "page" | "check-start" | "check-stop" | "check-tip" => slint::Timer::single_shot(Duration::ZERO, move || {
+                "settings" | "settings-close" | "lang" | "reset-all" | "sound" | "format" | "quality" | "singles" | "auto-save" | "dir-default" | "page" | "check-start" | "check-stop" | "check-tip" | "update-check" | "update-get" | "update-stop" | "update-install" | "update-auto" => slint::Timer::single_shot(Duration::ZERO, move || {
                     let ui = cfg.unwrap();
                     let c = ui.global::<Config>();
                     use SettingsPage::*;
@@ -210,6 +216,11 @@ fn run(a: &mut app::App, w: &[String]) {
                         "singles" => c.invoke_toggle_save_singles(),
                         "auto-save" => c.invoke_toggle_auto_save(),
                         "check-start" => c.invoke_start_check(),
+                        "update-check" => c.invoke_check_update(),
+                        "update-get" => c.invoke_download_update(),
+                        "update-stop" => c.invoke_cancel_download(),
+                        "update-install" => c.invoke_install_update(),
+                        "update-auto" => c.invoke_toggle_update_auto(),
                         "check-stop" => c.invoke_cancel_check(),
                         "check-tip" => c.invoke_apply_tip(v.into()),
                         "dir-default" => c.invoke_reset_photo_dir(),

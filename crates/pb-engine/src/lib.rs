@@ -16,6 +16,7 @@ pub mod pose;
 pub mod sound;
 pub mod sysinfo;
 pub mod tone;
+pub mod update;
 
 /// (working set, private bytes) của tiến trình, MB.
 pub fn memory_mb() -> (f32, f32) {

@@ -73,6 +73,9 @@ export global Booth {
     // ---- Thoát
     in property <bool> exit-asking: false;      // true = hiện hộp hỏi trước khi thoát
     in property <bool> exit-unsaved: false;     // tấm ghép đang làm chưa lưu => hộp hỏi nói rõ điều này
+    /// true = thoát để cài bản mới (Config.update-version). Chỉ xảy ra khi exit-unsaved. Cùng callback: confirm-exit = cài mà không lưu,
+    /// save-and-exit = lưu rồi cài, cancel-exit = để sau.
+    in property <bool> exit-updating: false;
     callback confirm-exit();                    // thoát ngay (không lưu nếu exit-unsaved)
     callback save-and-exit();                   // chỉ dùng khi exit-unsaved: lưu xong thì thoát, lưu lỗi thì ở lại và báo
     in property <bool> exit-saving: false;      // đang lưu để thoát: khoá các nút, hiện "Đang lưu…"
@@ -293,6 +296,11 @@ export struct CheckItem { id: string, name: string, value: string, need: string,
 /// Gợi ý để chạy mượt hơn. action rỗng = chỉ là lời khuyên, không có nút.
 export struct CheckTip { id: string, text: string, action: string }
 
+/// Cập nhật phiên bản.
+/// none = chưa kiểm tra lần nào; latest = đang dùng bản mới nhất; available = có bản mới, chưa tải;
+/// ready = đã tải và xác minh xong, chờ cài; installing = app sắp đóng để cài; failed = kiểm tra hoặc tải bị lỗi (xem update-error).
+export enum UpdateState { none, checking, latest, available, downloading, ready, installing, failed }
+
 /// Một phím tắt. fixed = không đổi được (Esc, mũi tên, phím số chọn thẻ). custom = đang khác mặc định.
 export struct ShortcutInfo { id: string, label: string, keys: string, fixed: bool, custom: bool }
 export struct ShortcutSection { title: string, items: [ShortcutInfo] }
@@ -360,6 +368,27 @@ export global Config {
     callback find-shortcut(Screen, string, bool, bool, bool, bool) -> string;   // màn, e.text, control, alt, shift, early
     in property <string> settings-keys: "Ctrl+,";   // để ghép vào chú thích nút
     in property <string> stats-keys: "F3";
+
+    // ---- Cập nhật (trang Thông tin)
+    in property <UpdateState> update-state: UpdateState.none;
+    /// Có bản mới hơn bản đang chạy: hiện chấm đỏ ở nút Cài đặt và mục Thông tin. Giữ nguyên trong lúc tải, khi tải lỗi, tới khi cài xong.
+    in property <bool> has-update: false;
+    in property <string> update-version;        // "1.4.0"; rỗng khi has-update == false
+    in property <string> update-date;           // "24.12.2026"
+    in property <string> update-size;           // "83 MB"
+    in property <[string]> update-notes;        // điểm mới, mỗi phần tử một dòng, đúng ngôn ngữ đang chọn; có thể rỗng
+    in property <string> update-hint;           // lưu ý thêm, ví dụ app đang chạy từ thư mục chép tay; thường rỗng
+    in property <float> update-progress: 0;     // 0..1 khi downloading
+    in property <string> update-progress-text;  // "35 / 83 MB"
+    in property <string> update-error;          // lý do, chỉ có khi failed
+    in property <string> update-when;           // "Kiểm tra lúc 23:50, 22.12.2026"; rỗng = chưa kiểm tra
+    in property <bool> update-auto: true;       // tự kiểm tra mỗi ngày một lần khi mở app
+    callback toggle-update-auto();
+    callback check-update();                    // kiểm tra ngay
+    callback download-update();                 // từ available, hoặc thử lại từ failed khi has-update == true
+    callback cancel-download();                 // về lại available
+    /// Từ ready: đóng app, cài rồi mở lại. Còn ảnh chưa lưu thì engine tự hiện hộp thoát với Booth.exit-updating = true.
+    callback install-update();
 
     // ---- Thông tin
     in property <string> version: "1.0.0";

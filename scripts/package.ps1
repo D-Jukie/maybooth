@@ -19,6 +19,7 @@ try {
     Copy-Item 'runtime' "$out\runtime" -Recurse
     # Thư viện Visual C++ mà onnxruntime.dll cần: máy mới cài Windows có thể chưa có.
     Copy-Item 'installer\vc\*.dll' $out
+    Copy-Item 'THIRD-PARTY.txt' $out # tạo bằng notices.ps1
     $mb = (Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
     'Xong: {0} ({1:N0} MB)' -f $out, $mb
 } finally { Pop-Location }

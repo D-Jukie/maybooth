@@ -1,6 +1,6 @@
 import { Label, Action, Icon } from "controls.slint";
 import { Theme } from "../tokens.slint";
-import { Booth } from "../bridge.slint";
+import { Booth, Config } from "../bridge.slint";
 
 export component LoadingOverlay inherits Rectangle {
     background: Theme.bg-stage;
@@ -140,7 +140,8 @@ export component ConfirmationDialog inherits Rectangle {
 export component ExitDialog inherits Rectangle {
     in property <bool> foreground: true;
     private property <bool> can-act: root.foreground && !Booth.exit-saving;
-    private property <bool> unsaved: Booth.exit-unsaved;
+    private property <bool> updating: Booth.exit-updating;
+    private property <bool> unsaved: Booth.exit-unsaved || root.updating;
     private property <bool> keyboard-navigation;
     private property <bool> entered;
 
@@ -224,14 +225,19 @@ export component ExitDialog inherits Rectangle {
                 VerticalLayout {
                     spacing: Theme.s-2;
                     Label {
-                        text: root.unsaved ? @tr("Tấm ảnh này chưa được lưu") : @tr("Tạm biệt nhé?");
+                        text: root.updating ? @tr("Lưu ảnh trước khi cập nhật?") :
+                            root.unsaved ? @tr("Tấm ảnh này chưa được lưu") : @tr("Tạm biệt nhé?");
                         horizontal-alignment: center;
-                        font-size: root.unsaved ? Theme.t-xl - Theme.s-1 : Theme.t-xl;
+                        font-size: root.updating ? Theme.t-xl - 6px :
+                            root.unsaved ? Theme.t-xl - Theme.s-1 : Theme.t-xl;
                         font-weight: 700;
                         wrap: word-wrap;
                     }
                     Label {
-                        text: root.unsaved ? @tr("Lưu lại trước khi thoát nhé?") : @tr("Bạn muốn thoát {}?", "Mây Booth");
+                        text: root.updating ? (Config.update-version == ""
+                            ? @tr("{} sẽ tự mở lại sau khi cập nhật.", "Mây Booth")
+                            : @tr("{} sẽ cài bản {} rồi tự mở lại.", "Mây Booth", Config.update-version)) :
+                            root.unsaved ? @tr("Lưu lại trước khi thoát nhé?") : @tr("Bạn muốn thoát {}?", "Mây Booth");
                         horizontal-alignment: center;
                         color: Theme.text-2;
                         wrap: word-wrap;
@@ -244,7 +250,8 @@ export component ExitDialog inherits Rectangle {
                         primary: true;
                         show-focus: root.keyboard-navigation;
                         enabled: root.can-act;
-                        label: Booth.exit-saving ? @tr("Đang lưu…") : root.unsaved ? @tr("Lưu và thoát") : @tr("Ở lại");
+                        label: Booth.exit-saving ? @tr("Đang lưu…") : root.updating ? @tr("Lưu rồi cập nhật") :
+                            root.unsaved ? @tr("Lưu và thoát") : @tr("Ở lại");
                         clicked => {
                             if (root.unsaved) { Booth.save-and-exit(); }
                             else { Booth.cancel-exit(); }
@@ -259,14 +266,14 @@ export component ExitDialog inherits Rectangle {
                             danger: true;
                             show-focus: root.keyboard-navigation;
                             enabled: root.unsaved && root.can-act;
-                            label: @tr("Thoát không lưu");
+                            label: root.updating ? @tr("Cập nhật, không lưu") : @tr("Thoát không lưu");
                             clicked => { Booth.confirm-exit(); }
                         }
                         last-button := Action {
                             height: 44px;
                             show-focus: root.keyboard-navigation;
                             enabled: root.can-act;
-                            label: root.unsaved ? @tr("Ở lại") : @tr("Thoát");
+                            label: root.updating ? @tr("Để sau") : root.unsaved ? @tr("Ở lại") : @tr("Thoát");
                             clicked => {
                                 if (root.unsaved) { Booth.cancel-exit(); }
                                 else { Booth.confirm-exit(); }

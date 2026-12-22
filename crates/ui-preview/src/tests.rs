@@ -421,6 +421,133 @@ fn exit_dialog_actions_and_keyboard_navigation() {
     press(Key::UpArrow);
     press(Key::Return);
     assert_eq!(calls.borrow().last(), Some(&"stay"));
+
+    calls.borrow_mut().clear();
+    ui.global::<Config>().set_update_version("1.4.0".into());
+    b.set_exit_updating(true);
+    open();
+    press(Key::Escape);
+    open();
+    press(Key::Tab);
+    press(Key::Return);
+    open();
+    press(Key::Return);
+    draw();
+    press(Key::Escape);
+    assert_eq!(*calls.borrow(), ["stay", "quit", "save"]);
+    assert!(b.get_exit_asking() && b.get_exit_saving());
+    ui.hide().unwrap();
+}
+
+#[test]
+fn update_badges_track_available_version_without_moving_controls() {
+    let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    platform::set_platform(Box::new(Headless(win.clone()))).unwrap();
+    let ui = AppWindow::new().unwrap();
+    slint::select_bundled_translation("en").unwrap();
+    let b = ui.global::<Booth>();
+    let c = ui.global::<Config>();
+    populate(&b);
+    populate_settings(&ui, true);
+    populate_update(&c, true);
+    ui.show().unwrap();
+    win.set_size(PhysicalSize::new(1100, 700));
+    let pixel = |x: usize, y: usize| {
+        platform::update_timers_and_animations();
+        let image = ui.window().take_snapshot().unwrap();
+        let index = 4 * (y * 1100 + x);
+        image.as_bytes()[index..index + 3].to_vec()
+    };
+    c.set_page(SettingsPage::About);
+    for (screen, x, y) in [
+        (Screen::Booth, 1075, 15),
+        (Screen::Editor, 1075, 15),
+        (Screen::Settings, 41, 341),
+    ] {
+        b.set_screen(screen);
+        c.set_has_update(false);
+        let without_badge = pixel(x, y);
+        c.set_has_update(true);
+        c.set_update_state(UpdateState::Downloading);
+        assert_ne!(pixel(x, y), without_badge, "{screen:?} should show the update badge");
+        c.set_update_state(UpdateState::Failed);
+        assert_ne!(pixel(x, y), without_badge, "a download error keeps the badge visible");
+        c.set_has_update(false);
+        assert_eq!(pixel(x, y), without_badge, "clearing the update restores the same control");
+    }
+    ui.hide().unwrap();
+}
+
+#[test]
+fn update_states_route_actions_and_lock_when_busy() {
+    let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    platform::set_platform(Box::new(Headless(win.clone()))).unwrap();
+    let ui = AppWindow::new().unwrap();
+    slint::select_bundled_translation("en").unwrap();
+    let b = ui.global::<Booth>();
+    let c = ui.global::<Config>();
+    populate(&b);
+    populate_settings(&ui, true);
+    populate_update(&c, true);
+    // Supply the longest release note list while checking that its primary action stays visible.
+    c.set_update_notes(model((1..=8).map(|n| format!(
+        "Change {n}: Keep working with a large photo library while the app loads thumbnails and updates the preview in the background."
+    ).into())));
+    ui.show().unwrap();
+    win.set_size(PhysicalSize::new(1100, 700));
+    let actions = Rc::new(std::cell::RefCell::new(Vec::new()));
+    let calls = actions.clone();
+    c.on_check_update(move || calls.borrow_mut().push("check"));
+    let calls = actions.clone();
+    c.on_download_update(move || calls.borrow_mut().push("download"));
+    let calls = actions.clone();
+    c.on_cancel_download(move || calls.borrow_mut().push("cancel"));
+    let calls = actions.clone();
+    c.on_install_update(move || calls.borrow_mut().push("install"));
+    let calls = actions.clone();
+    let weak = ui.as_weak();
+    c.on_toggle_update_auto(move || {
+        calls.borrow_mut().push("auto");
+        let ui = weak.unwrap();
+        let config = ui.global::<Config>();
+        config.set_update_auto(!config.get_update_auto());
+    });
+    let draw = || {
+        platform::update_timers_and_animations();
+        ui.window().take_snapshot().unwrap()
+    };
+    b.set_screen(Screen::Settings);
+    c.set_page(SettingsPage::About);
+    c.set_update_error("The download was interrupted. Check your connection.".into());
+    for (state, has_update, expected) in [
+        (UpdateState::None, false, Some("check")),
+        (UpdateState::Checking, false, None),
+        (UpdateState::Latest, false, Some("check")),
+        (UpdateState::Available, true, Some("download")),
+        (UpdateState::Downloading, true, Some("cancel")),
+        (UpdateState::Ready, true, Some("install")),
+        (UpdateState::Installing, true, None),
+        (UpdateState::Failed, true, Some("download")),
+        (UpdateState::Failed, false, Some("check")),
+    ] {
+        actions.borrow_mut().clear();
+        c.set_has_update(has_update);
+        c.set_update_state(state);
+        draw();
+        pointer(&ui, 988., 331., true);
+        assert_eq!(*actions.borrow(), expected.into_iter().collect::<Vec<_>>(), "{state:?}");
+    }
+
+    actions.borrow_mut().clear();
+    c.set_update_state(UpdateState::Installing);
+    draw();
+    pointer(&ui, 420., 392., true);
+    assert!(actions.borrow().is_empty());
+    c.set_update_state(UpdateState::Latest);
+    draw();
+    pointer(&ui, 420., 392., true);
+    assert!(!c.get_update_auto(), "clicking the text side of the switch toggles it");
+    assert_eq!(*actions.borrow(), ["auto"]);
     ui.hide().unwrap();
 }
 

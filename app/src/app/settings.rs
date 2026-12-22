@@ -57,6 +57,7 @@ pub fn wire(ui: &AppWindow) {
     let c = ui.global::<Config>();
     shortcuts::wire(&c);
     check::wire(&c);
+    update::wire(&c);
     c.on_open_settings(|| with_app(|a| a.open_settings()));
     c.on_close_settings(|| with_app(|a| a.close_settings()));
     c.on_select_language(|i| with_app(|a| a.select_language(i.max(0) as usize)));
@@ -276,6 +277,7 @@ impl App {
         self.show_shortcuts();
         self.show_facts();
         self.show_check();
+        self.show_update();
         // Lời nhắc và lỗi đang hiện viết bằng tiếng cũ.
         self.coach.hint.clear();
         self.coach.hint_next.clear();
@@ -296,6 +298,7 @@ impl App {
         self.store.language = old.language;
         self.store.turns = old.turns;
         self.store.check = old.check;
+        self.store.update_at = old.update_at;
         if editing {
             self.store.layout = old.layout; // tấm đang ghép dở giữ nguyên bố cục
         }
@@ -308,6 +311,7 @@ impl App {
         self.show_values();
         self.show_config();
         self.show_shortcuts();
+        self.show_update();
         self.show_pose();
         if editing {
             self.compose_preview();

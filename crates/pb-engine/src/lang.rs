@@ -40,6 +40,14 @@ pub fn pick<'a>(vi: &'a str, en: &'a str) -> &'a str {
 
 #[rustfmt::skip]
 const EN: &[(&str, &str)] = &[
+    // Cập nhật phiên bản
+    ("Thông tin bản mới không đọc được", "Could not read the new version details"), ("Thông tin bản mới sai chữ ký nên đã bị từ chối", "The new version details have a wrong signature and were rejected"),
+    ("Không ghi được tệp tải về", "Could not write the downloaded file"), ("Tệp tải về bị lỗi hoặc không đúng bản. Hãy thử lại.", "The download is damaged or is the wrong version. Please try again."),
+    ("Không kết nối được. Hãy kiểm tra mạng rồi thử lại.", "Could not connect. Check your internet connection and try again."), ("Địa chỉ tải không hợp lệ", "The download address is not valid"),
+    ("Chưa có thông tin bản phát hành", "No release details have been published yet"), ("Máy chủ đang bận. Hãy thử lại sau.", "The server is busy. Please try again later."), ("Mất kết nối khi đang tải. Hãy thử lại.", "The connection dropped during the download. Please try again."),
+    ("Kiểm tra lúc {}", "Checked at {}"), ("App đang chạy từ một thư mục chép tay. Bản mới sẽ được cài vào máy và có lối tắt riêng.", "This copy runs from a folder you copied by hand. The new version will be installed on this PC with its own shortcut."),
+    ("Không mở được bộ cài: {}", "Could not open the installer: {}"), ("Mây Booth còn đang mở ở cửa sổ khác. Hãy lưu ảnh và đóng cửa sổ đó, rồi bấm OK để cài bản mới.", "Mây Booth is still open in another window. Save your photos and close it, then press OK to install the new version."),
+    ("Chưa cài được bản mới (mã {}). Bản đang dùng vẫn được giữ nguyên.", "The new version could not be installed (code {}). Your current version is unchanged."), ("Đã cập nhật lên bản {}", "Updated to version {}"),
     // Đánh giá cấu hình
     ("Đang xem máy ảnh", "Watching the camera"), ("Đang đo card đồ hoạ", "Testing the graphics card"), ("Đang đo bộ xử lý", "Testing the processor"), ("Đang thử xử lý ảnh chụp", "Trying a captured photo"),
     ("Không đo được: {}", "Could not run the test: {}"), ("hơn {}", "over {}"), ("Đo lúc {}", "Tested at {}"),
@@ -154,7 +162,7 @@ mod tests {
         for (i, (vi, en)) in EN.iter().enumerate() {
             assert!(EN[..i].iter().all(|e| e.0 != *vi), "trùng: {vi}");
             assert_eq!(vi.matches("{}").count(), en.matches("{}").count(), "{vi}");
-            assert!(!en.is_empty() && (!vietnamese(en) || *en == "Tết"), "chưa dịch: {vi}");
+            assert!(!en.is_empty() && (!vietnamese(&en.replace("Mây Booth", "")) || *en == "Tết"), "chưa dịch: {vi}");
         }
         let mut need: Vec<&str> = crate::params::DEFS.iter().map(|d| d.label).collect();
         need.extend(crate::filters::LOOKS.iter().map(|l| l.name));

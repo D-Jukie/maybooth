@@ -2,6 +2,7 @@
 slint::include_modules!();
 
 mod app;
+mod installer;
 #[cfg(feature = "selftest")]
 mod selftest;
 mod store;
@@ -50,6 +51,9 @@ fn main() {
         eprintln!("{p}");
     }));
     pb_engine::lang::set_english(store::Store::load().language == "en");
+    if installer::run_if_asked() {
+        return;
+    }
     if let Err(e) = run() {
         eprintln!("{e:#}");
         rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Mây Booth").set_description(pb_engine::lang::error(&e)).show();

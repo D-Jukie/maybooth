@@ -336,6 +336,7 @@ export component Picker inherits Rectangle {
 export component Switch inherits Rectangle {
     in property <string> label;
     in property <string> description: label;
+    in property <string> detail;
     in property <bool> checked;
     in property <bool> enabled: true;
     in property <bool> flat;
@@ -367,12 +368,22 @@ export component Switch inherits Rectangle {
             width: 18px;
             Icon { width: 18px; source: root.icon; colorize: Theme.text-2; }
         }
-        Label {
-            text: root.label;
-            font-weight: 500;
-            color: root.enabled ? Theme.text : Theme.text-3;
-            wrap: word-wrap;
+        VerticalLayout {
             horizontal-stretch: 1;
+            alignment: center;
+            spacing: Theme.s-1;
+            Label {
+                text: root.label;
+                font-weight: 500;
+                color: root.enabled ? Theme.text : Theme.text-3;
+                wrap: word-wrap;
+            }
+            if root.detail != "": Label {
+                text: root.detail;
+                min-width: 0px;
+                color: root.enabled ? Theme.text-2 : Theme.text-3;
+                wrap: word-wrap;
+            }
         }
         if root.key-hint != "": Label { text: root.key-hint; color: Theme.text-2; }
         Rectangle {
@@ -404,6 +415,7 @@ export component Switch inherits Rectangle {
         enabled: root.enabled;
         accessible-role: switch;
         accessible-label: root.description;
+        accessible-description: root.detail;
         accessible-checkable: true;
         accessible-checked: root.checked;
         accessible-action-default => { if (root.enabled) { root.toggled(); } }

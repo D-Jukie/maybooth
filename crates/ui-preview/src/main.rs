@@ -864,6 +864,94 @@ fn polish_previews(
     Ok(())
 }
 
+fn populate_update(c: &Config<'_>, english: bool) {
+    c.set_version("1.3.0".into());
+    c.set_update_version("1.4.0".into());
+    c.set_update_date("24.12.2026".into());
+    c.set_update_size("83 MB".into());
+    c.set_update_when(if english {
+        "Checked at 23:50 on 22 Dec 2026"
+    } else {
+        "Kiểm tra lúc 23:50, 22.12.2026"
+    }.into());
+    c.set_update_notes(model([
+        ("Chọn ảnh nền riêng cho màn chụp và màn ghép ảnh.",
+         "Use your own backdrops in the booth and collage editor."),
+        ("Kiểm tra cấu hình máy và nhận gợi ý điều chỉnh để hình xem trước mượt hơn.",
+         "Check your computer and get suggestions for settings that can make the live preview smoother."),
+        ("Chọn nhiều ảnh trong thư viện và sao chép cả nhóm cùng lúc.",
+         "Select multiple photos in the library and copy them together."),
+        ("Cải thiện cách cuộn khi làm việc với thư viện nhiều ảnh.",
+         "Smoother scrolling in libraries with many photos."),
+    ].map(|(vi, en)| if english { en.into() } else { vi.into() })));
+    c.set_update_hint(if english {
+        "If you run the app from a copied folder, the installer may ask you to choose an installation location."
+    } else {
+        "Nếu đang chạy từ thư mục chép tay, bộ cài có thể hỏi bạn muốn cài ở đâu."
+    }.into());
+}
+
+fn update_previews(
+    ui: &AppWindow,
+    win: &MinimalSoftwareWindow,
+    out: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    win.set_size(PhysicalSize::new(1100, 700));
+    let b = ui.global::<Booth>();
+    let c = ui.global::<Config>();
+    let render = || {
+        platform::update_timers_and_animations();
+        ui.window().take_snapshot().map(|_| ())
+    };
+    let snap = |name: &str| {
+        render()?;
+        write_snapshot(ui, &out.join(format!("{name}.png")), 1100, 700)
+    };
+    populate_settings(ui, false);
+    populate_update(&c, false);
+    b.set_screen(Screen::Settings);
+    c.set_page(SettingsPage::About);
+    c.set_update_state(UpdateState::Latest);
+    snap("update-latest")?;
+
+    c.set_has_update(true);
+    c.set_update_state(UpdateState::Available);
+    snap("update-available")?;
+    c.set_update_progress(35. / 83.);
+    c.set_update_progress_text("35 / 83 MB".into());
+    c.set_update_state(UpdateState::Downloading);
+    snap("update-downloading")?;
+    c.set_update_state(UpdateState::Ready);
+    snap("update-ready")?;
+    c.set_update_error("Mất kết nối trong lúc tải. Hãy kiểm tra mạng rồi thử lại.".into());
+    c.set_update_state(UpdateState::Failed);
+    snap("update-failed")?;
+
+    slint::select_bundled_translation("en")?;
+    populate_settings(ui, true);
+    populate_update(&c, true);
+    c.set_update_state(UpdateState::Available);
+    snap("update-available-en")?;
+    slint::select_bundled_translation("")?;
+    c.set_update_state(UpdateState::Ready);
+    b.set_screen(Screen::Booth);
+    snap("update-badge")?;
+
+    b.set_shots(model((0..4).map(|n| ShotInfo {
+        image: art::landscape(200, 150, n), ready: true,
+    })));
+    b.set_screen(Screen::Editor);
+    b.set_exit_unsaved(true);
+    b.set_exit_updating(true);
+    b.set_exit_asking(true);
+    render()?;
+    std::thread::sleep(std::time::Duration::from_millis(30));
+    render()?;
+    std::thread::sleep(std::time::Duration::from_millis(190));
+    snap("exit-updating")?;
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     platform::set_platform(Box::new(Headless(win.clone())))?;
@@ -876,6 +964,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     wire_preview_shortcuts(&ui);
     ui.show()?;
     let args: Vec<_> = std::env::args().collect();
+    if args.iter().any(|arg| arg == "--updates") {
+        update_previews(&ui, &win, &out)?;
+        ui.hide()?;
+        return Ok(());
+    }
     if args.iter().any(|arg| arg == "--polish") {
         polish_previews(&ui, &win, &out)?;
         ui.hide()?;

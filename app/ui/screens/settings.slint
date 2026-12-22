@@ -5,6 +5,7 @@ import { Theme } from "../tokens.slint";
 import { Action, Hit, Icon, Label, Picker, Scale, Switch } from "../components/controls.slint";
 import { ChoiceGroup, SettingDivider, SettingRow, SettingsCard } from "../components/settings-controls.slint";
 import { SystemCheck } from "../components/system-check.slint";
+import { UpdateBadge, UpdateCard, UpdateNotice } from "../components/updates.slint";
 
 component GroupTitle inherits Label {
     font-size: Theme.t-xs;
@@ -375,6 +376,11 @@ component AboutSettings inherits VerticalLayout {
         }
     }
     VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("CẬP NHẬT PHIÊN BẢN"); }
+        UpdateCard {}
+    }
+    VerticalLayout {
         spacing: Theme.s-3;
         if Config.facts.length > 0: GroupTitle { text: @tr("THÔNG TIN MÁY CỦA BẠN"); }
         if Config.facts.length > 0: SettingsCard {
@@ -477,6 +483,10 @@ export component SettingsScreen inherits Rectangle {
                             Rectangle {
                                 width: 18px;
                                 Icon { width: 18px; source: item.icon; colorize: Config.page == item.page ? Theme.accent : Theme.text-2; }
+                                if Config.has-update && item.page == SettingsPage.about: UpdateBadge {
+                                    x: parent.width - 5px;
+                                    y: (parent.height - 18px) / 2 - 2px;
+                                }
                             }
                             Label {
                                 text: item.title; font-weight: Config.page == item.page ? 600 : 500;
@@ -484,7 +494,8 @@ export component SettingsScreen inherits Rectangle {
                             }
                         }
                         hit := Hit {
-                            label: item.title; selectable: true; checked: Config.page == item.page;
+                            label: item.page == SettingsPage.about ? UpdateNotice.label(item.title) : item.title;
+                            selectable: true; checked: Config.page == item.page;
                             clicked => { Config.page = item.page; }
                             capture-key-pressed(e) => {
                                 if (e.text == Key.UpArrow || e.text == Key.DownArrow) {

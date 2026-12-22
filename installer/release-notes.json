@@ -1,0 +1,12 @@
+{
+  "1.3.0": {
+    "vi": [
+      "Cập nhật ngay trong app: có bản mới sẽ hiện chấm đỏ ở nút Cài đặt",
+      "Tải, kiểm tra chữ ký và cài bản mới chỉ với hai lần bấm"
+    ],
+    "en": [
+      "Update inside the app: a red dot on the Settings button shows when a new version is out",
+      "Download, verify and install a new version in two clicks"
+    ]
+  }
+}

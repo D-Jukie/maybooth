@@ -58,6 +58,10 @@ pub struct Store {
     /// Phím tắt đã đổi: hành động -> "ctrl+s".
     pub shortcuts: BTreeMap<String, String>,
     pub check: Option<Check>,
+    /// Tự hỏi bản mới mỗi ngày một lần.
+    pub update_auto: bool,
+    /// Lần kiểm tra bản mới thành công gần nhất (giây từ 1970); 0 = chưa lần nào.
+    pub update_at: u64,
 }
 
 impl Default for Store {
@@ -92,12 +96,19 @@ impl Default for Store {
             auto_save: false,
             shortcuts: BTreeMap::new(),
             check: None,
+            update_auto: true,
+            update_at: 0,
         }
     }
 }
 
 pub fn data_dir() -> PathBuf {
     std::env::var_os("PB_DATA").or_else(|| std::env::var_os("APPDATA")).map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("MayBooth")
+}
+
+/// Bộ cài tải về: để ở thư mục không đồng bộ theo tài khoản.
+pub fn updates_dir() -> PathBuf {
+    std::env::var_os("PB_DATA").or_else(|| std::env::var_os("LOCALAPPDATA")).map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("MayBooth").join("updates")
 }
 
 impl Store {

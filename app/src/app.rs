@@ -5,6 +5,7 @@ mod check;
 mod library;
 mod settings;
 mod shortcuts;
+mod update;
 
 use crate::store::Store;
 use crate::*;
@@ -123,6 +124,7 @@ pub struct App {
     library: library::Library,
     panel: settings::Panel,
     backdrops: backdrops::Backdrops,
+    updates: update::Updates,
     /// Thư mục model AI.
     models: PathBuf,
     /// Đang lưu để thoát.
@@ -348,6 +350,7 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
         library: Default::default(),
         panel: Default::default(),
         backdrops: Default::default(),
+        updates: Default::default(),
         models,
         leaving: false,
         singles_saved: false,
@@ -385,6 +388,7 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
     app.init_library();
     app.init_backdrops();
     app.init_settings();
+    app.init_update();
     app.show_values();
     app.show_labels();
     app.clock.start(TimerMode::Repeated, Duration::from_millis(500), || with_app(|a| a.tick()));
@@ -421,6 +425,7 @@ pub fn shutdown() {
         }));
         let _ = rx.recv_timeout(Duration::from_secs(10));
     }
+    update::launch_installer();
 }
 
 fn wire(b: &Booth) {
@@ -574,7 +579,10 @@ fn wire(b: &Booth) {
     b.on_confirm_exit(|| {
         let _ = slint::quit_event_loop();
     });
-    b.on_cancel_exit(|| with_app(|a| if !a.leaving { a.booth(|b| b.set_exit_asking(false)) }));
+    b.on_cancel_exit(|| with_app(|a| if !a.leaving {
+        a.booth(|b| b.set_exit_asking(false));
+        a.postpone_update();
+    }));
     b.on_save_and_exit(|| with_app(|a| if !a.leaving { a.save_and_exit() }));
 }
 
@@ -614,9 +622,16 @@ impl App {
             later(ms, |a| a.booth(|b| b.set_loading(false)));
         }
     }
+    /// Tấm ghép đang làm đã đủ ảnh mà chưa lưu.
+    fn unsaved(&self) -> bool {
+        self.edits != self.saved_edits && self.shots.iter().all(|s| s.is_some())
+    }
     /// Người dùng bấm đóng cửa sổ. false: cứ đóng, không cần hỏi (đang ở màn chờ).
     fn ask_exit(&mut self) -> bool {
-        let unsaved = self.edits != self.saved_edits && self.shots.iter().all(|s| s.is_some());
+        if !self.leaving {
+            self.postpone_update();
+        }
+        let unsaved = self.unsaved();
         let mut waiting = true;
         self.booth(|b| {
             waiting = b.get_loading();
@@ -747,6 +762,7 @@ impl App {
             }
         }
         self.watch_library();
+        self.watch_update();
         self.engine.watch_gesture(self.gesture_ready());
         if self.dirty || self.store.timer != b.get_timer_seconds() {
             self.store.timer = b.get_timer_seconds();
@@ -1529,6 +1545,7 @@ impl App {
                         b.set_exit_saving(false);
                         b.set_exit_asking(false);
                     });
+                    a.postpone_update();
                 }
                 match r {
                     Ok(p) => {

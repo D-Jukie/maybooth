@@ -22,6 +22,15 @@ msgstr "AR"
 msgid "Bạn muốn thoát {}?"
 msgstr "Ready to quit {}?"
 
+msgid "Bạn vẫn có thể dùng ứng dụng trong lúc tải."
+msgstr "You can keep using the app while the update downloads."
+
+msgid "Bạn đang dùng bản mới nhất"
+msgstr "You’re up to date"
+
+msgid "Bản {} đã sẵn sàng để cài"
+msgstr "Version {} is ready to install"
+
 msgid "Bật gợi ý tạo dáng"
 msgstr "Turn on pose guide"
 
@@ -57,6 +66,9 @@ msgstr "Nothing in this category yet"
 
 msgid "Chưa có ảnh nào được lưu"
 msgstr "No saved photos yet"
+
+msgid "Chưa kiểm tra bản mới"
+msgstr "Updates haven’t been checked yet"
 
 msgid "Chưa thấy ai, hiện dáng cho 1 người"
 msgstr "No one detected. Showing solo poses."
@@ -115,17 +127,29 @@ msgstr "Take photos"
 msgid "Chữ"
 msgstr "Text"
 
+msgid "Cài và mở lại"
+msgstr "Install and restart"
+
 msgid "Cài đặt"
 msgstr "Settings"
 
 msgid "Cài đặt ({})"
 msgstr "Settings ({})"
 
+msgid "Có bản {}"
+msgstr "Version {} is available"
+
 msgid "Cũ nhất trước"
 msgstr "Oldest first"
 
 msgid "Cường độ"
 msgstr "Strength"
+
+msgid "CẬP NHẬT PHIÊN BẢN"
+msgstr "APP UPDATES"
+
+msgid "Cập nhật, không lưu"
+msgstr "Update without saving"
 
 msgid "Cố định"
 msgstr "Fixed"
@@ -241,8 +265,20 @@ msgstr "No changes needed"
 msgid "Không mở được máy ảnh"
 msgstr "Couldn’t start camera"
 
+msgid "Chưa kiểm tra được"
+msgstr "Could not check for updates"
+
+msgid "Không thể cập nhật"
+msgstr "Couldn’t update"
+
 msgid "Kiểm tra máy của bạn chạy {} mượt đến đâu"
 msgstr "See how smoothly your computer runs {}"
+
+msgid "Kiểm tra mỗi ngày một lần, không gửi ảnh hay thông tin của bạn."
+msgstr "Checks once a day without sending your photos or personal information."
+
+msgid "Kiểm tra ngay"
+msgstr "Check now"
 
 msgid "Kiểm tra quyền truy cập máy ảnh trong Windows rồi đóng ứng dụng khác đang dùng máy ảnh."
 msgstr "Check camera permissions in Windows and close other apps using the camera."
@@ -256,6 +292,9 @@ msgstr "Skin"
 msgid "Lưu lại trước khi thoát nhé?"
 msgstr "Save it before you go?"
 
+msgid "Lưu rồi cập nhật"
+msgstr "Save and update"
+
 msgid "Lưu thêm từng tấm lẻ"
 msgstr "Also save individual shots"
 
@@ -267,6 +306,9 @@ msgstr "Save and quit"
 
 msgid "Lưu ảnh"
 msgstr "Save photo"
+
+msgid "Lưu ảnh trước khi cập nhật?"
+msgstr "Save your photo before updating?"
 
 msgid "Lật gương"
 msgstr "Mirror"
@@ -433,6 +475,9 @@ msgstr "Photo folder"
 msgid "Thử lại"
 msgstr "Retry"
 
+msgid "Tiến độ tải bản cập nhật"
+msgstr "Update download progress"
+
 msgid "Tiến độ đánh giá máy"
 msgstr "System check progress"
 
@@ -444,6 +489,9 @@ msgstr "Ascending"
 
 msgid "Tạm biệt nhé?"
 msgstr "See you next time?"
+
+msgid "Tải về"
+msgstr "Download"
 
 msgid "Tấm {}"
 msgstr "Shot {}"
@@ -468,6 +516,9 @@ msgstr "Frame rate"
 
 msgid "Tốt"
 msgstr "Good"
+
+msgid "Tự kiểm tra bản mới"
+msgstr "Check for updates automatically"
 
 msgid "Tự lưu sau khi ghép ảnh"
 msgstr "Auto-save collage"
@@ -553,11 +604,26 @@ msgstr "{} ms"
 msgid "{} s"
 msgstr "{} s"
 
+msgid "{} sẽ cài bản {} rồi tự mở lại."
+msgstr "{} will install version {} and restart."
+
+msgid "{} sẽ tự mở lại sau khi cập nhật."
+msgstr "{} will restart after updating."
+
+msgid "{} · {}"
+msgstr "{} · {}"
+
 msgid "{} ảnh"
 msgstr "Photos: {}"
 
 msgid "{}%"
 msgstr "{}%"
+
+msgid "{}, có bản mới"
+msgstr "{}, update available"
+
+msgid "{}, có bản mới {}"
+msgstr "{}, version {} available"
 
 msgid "{}, {} {}, {}"
 msgstr "{}, {} {}, {}"
@@ -583,6 +649,9 @@ msgstr "Light and color"
 msgid "Âm thanh khi chụp"
 msgstr "Capture sounds"
 
+msgid "Đang chuẩn bị cập nhật"
+msgstr "Preparing to update"
+
 msgid "Đang dùng ảnh có sẵn"
 msgstr "Using imported photos"
 
@@ -598,8 +667,14 @@ msgstr "Starting up"
 msgid "Đang khởi động…"
 msgstr "Starting up…"
 
+msgid "Đang kiểm tra bản mới…"
+msgstr "Checking for updates…"
+
 msgid "Đang lưu…"
 msgstr "Saving…"
+
+msgid "Đang mở bộ cài…"
+msgstr "Opening the installer…"
 
 msgid "Đang mở máy ảnh…"
 msgstr "Starting camera…"
@@ -616,6 +691,9 @@ msgstr "People detected: {}"
 msgid "Đang tìm ảnh trong thư mục…"
 msgstr "Searching for photos…"
 
+msgid "Đang tải bản {}"
+msgstr "Downloading version {}"
+
 msgid "Đang tải ảnh nét…"
 msgstr "Loading full-resolution photo…"
 
@@ -627,6 +705,9 @@ msgstr "Processing photos…"
 
 msgid "Đang đánh giá máy…"
 msgstr "Checking your computer…"
+
+msgid "Điểm mới"
+msgstr "What’s new"
 
 msgid "Đo lại"
 msgstr "Run again"
@@ -651,6 +732,9 @@ msgstr "Reset settings"
 
 msgid "Đẹp tự động"
 msgstr "Auto enhance"
+
+msgid "Để sau"
+msgstr "Later"
 
 msgid "ĐỊNH DẠNG VÀ TỰ ĐỘNG LƯU"
 msgstr "FORMAT AND AUTO-SAVE"
@@ -708,3 +792,6 @@ msgstr "Photos are processed on your device and never uploaded"
 
 msgid "Ở lại"
 msgstr "Stay"
+
+msgid "Ứng dụng sẽ đóng rồi tự mở lại. Ảnh và cài đặt của bạn được giữ nguyên."
+msgstr "The app will close and restart. Your photos and settings will be kept."

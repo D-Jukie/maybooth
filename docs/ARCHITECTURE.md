@@ -89,7 +89,7 @@ Kiểm thử không cần camera: `cargo run --release -p photobooth --features 
 Biến môi trường: `PB_BACKEND=vulkan` đổi backend đồ hoạ.
 
 ## Dữ liệu người dùng
-Ảnh: `Pictures\Photobooth`. Cài đặt và `error.log`: `%APPDATA%\MayBooth`. Ứng dụng không kết nối mạng.
+Ảnh: `Pictures\Photobooth`. Cài đặt và `error.log`: `%APPDATA%\MayBooth`. Kết nối mạng duy nhất: kiểm tra và tải bản mới (mục "Cập nhật phiên bản").
 
 ## Mở và thoát app
 - `app::start` hiện màn chờ ngay (cửa sổ có sau khoảng 0,5 giây), luồng `startup` nạp khung, sticker, AR, dựng engine; `ready` tạo `App` trên luồng giao diện. Lỗi khởi động trả về `main` qua `startup_error`.
@@ -130,6 +130,16 @@ Bàn tay: MediaPipe bản ONNX của OpenCV Zoo, Apache-2.0 (https://huggingface
 Longpipe MIT (https://huggingface.co/Longpipe/longpipe): `matting_medium.onnx`, `matting_large.onnx`.
 gender_googlenet Apache-2.0 (https://huggingface.co/onnxmodelzoo/gender_googlenet), huấn luyện trên bộ ảnh Adience: `makeup_style.onnx`.
 ONNX Runtime MIT. Phông chữ OFL.
+Bản đầy đủ gửi kèm app: `THIRD-PARTY.txt`, tạo bằng `scripts\notices.ps1`; chạy lại khi đổi thư viện hoặc model.
+
+## Cập nhật phiên bản
+- Mỗi ngày một lần (tắt được), app tải `update.json` từ bản phát hành mới nhất trên GitHub, chỉ GET, không gửi ảnh hay thông tin máy. Mất mạng thì im lặng, thử lại sau 3 giờ. Tệp đã thấy được giữ ở `%LOCALAPPDATA%\MayBooth\updates` để lần mở sau báo lại ngay.
+- `crates/pb-engine/src/update.rs`: WinHTTP (chỉ HTTPS) và CNG có sẵn của Windows. `update.json` ký bằng ECDSA P-256, khoá công khai ở `update.pub`; tệp MSI kiểm bằng SHA-256 nằm trong phần đã ký, một lần khi tải và một lần nữa ngay trước khi cài.
+- `app/src/app/update.rs`: trạng thái và giao diện. `app/src/installer.rs`: exe đang chạy không thay được, nên app chép mình thành `MayBooth-helper.exe`, đóng lại; bản chép đợi app tắt, chạy `msiexec /passive`, rồi mở app mới. Cài lỗi thì báo và mở lại bản cũ.
+- `update.json` ghi bộ cài theo loại máy (`x86_64`, sau này `aarch64`). App không thấy loại máy của mình thì không báo có bản mới.
+- Phát hành: tăng `version` trong `app/Cargo.toml`, ghi điểm mới vào `installer/release-notes.json`, chạy `scripts\release.ps1`, rồi tạo bản phát hành trên GitHub với thẻ `v<phiên bản>` và tải lên cả hai tệp trong `dist\release-<phiên bản>`. Đừng đánh dấu "pre-release", nếu không app không thấy.
+- Khoá ký nằm ngoài dự án: `%USERPROFILE%\.maybooth\release.key`, Windows mã hoá theo tài khoản. **Mất khoá thì các bản đã phát hành không nhận cập nhật nữa**: sao lưu bằng `release.ps1 -BackupKey`.
+- Kiểm thử không cần mạng: bản `selftest` đọc `PB_UPDATE_URL` (http://127.0.0.1) và `PB_UPDATE_KEY`.
 
 ## Bộ cài MSI
 - `scripts\package.ps1 -Name MayBooth-moi` rồi `scripts\msi.ps1` → `dist\MayBooth-<phiên bản>.msi`. Phiên bản lấy từ `MayBooth.exe`. `-From` để dựng từ thư mục khác (vd. `releases\v1.2.0\MayBooth`).
