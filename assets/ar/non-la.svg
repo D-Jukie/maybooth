@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 170">
+<defs>
+      <linearGradient id="nlCone" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f7e8bd"/>
+        <stop offset="45%" stop-color="#e3c478"/>
+        <stop offset="100%" stop-color="#b88e42"/>
+      </linearGradient>
+      <linearGradient id="nlSilk" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e83556"/><stop offset="100%" stop-color="#a81230"/>
+      </linearGradient>
+    </defs>
+    <!-- silk chin ribbons hanging gently at sides -->
+    <path d="M94 128c-6 14-8 26-4 38M266 128c6 14 8 26 4 38" fill="none" stroke="url(#nlSilk)" stroke-width="7" stroke-linecap="round"/>
+    <!-- conical palm leaf body -->
+    <path d="M180 12L14 134c54 18 278 18 332 0Z" fill="url(#nlCone)" stroke="#9e742c" stroke-width="2.6" stroke-linejoin="round"/>
+    <!-- bamboo hoop rings -->
+    <path d="M148 36c20 4 44 4 64 0" fill="none" stroke="#c99e4c" stroke-width="2"/>
+    <path d="M116 60c40 8 88 8 128 0" fill="none" stroke="#c99e4c" stroke-width="2"/>
+    <path d="M84 84c60 12 132 12 192 0" fill="none" stroke="#c99e4c" stroke-width="2"/>
+    <path d="M50 108c82 15 178 15 260 0" fill="none" stroke="#c99e4c" stroke-width="2.2"/>
+    <!-- sunlight highlight -->
+    <path d="M180 14L96 140c26 4 54 6 84 6Z" fill="#ffffff" opacity="0.22"/>
+    <!-- embroidered silk rim accent -->
+    <path d="M18 134c56 17 268 17 324 0" fill="none" stroke="#8c6220" stroke-width="4" stroke-linecap="round"/>
+</svg>

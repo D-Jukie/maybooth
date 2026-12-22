@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+<defs>
+      <linearGradient id="ant" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b57745"/><stop offset="100%" stop-color="#6b3c1b"/></linearGradient>
+    </defs>
+    <path d="M64 166c32-24 64-34 96-34s64 10 96 34" fill="none" stroke="#851722" stroke-width="11" stroke-linecap="round"/>
+    <!-- left antler -->
+    <path d="M112 138C94 104 72 64 46 20M78 74c-20-6-36-2-50 8M92 98c12-22 18-42 18-62M64 48c12-12 20-24 22-36" fill="none" stroke="url(#ant)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- right antler -->
+    <path d="M208 138c18-34 40-74 66-118M242 74c20-6 36-2 50 8M228 98c-12-22-18-42-18-62M256 48c-12-12-20-24-22-36" fill="none" stroke="url(#ant)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- holly & berries -->
+    <path d="M160 132c-20-16-42-12-46 6 16 8 32 6 46-6Z" fill="#2c8549"/>
+    <path d="M160 132c20-16 42-12 46 6-16 8-32 6-46-6Z" fill="#2c8549"/>
+    <circle cx="152" cy="134" r="7.5" fill="#e62232"/><circle cx="168" cy="134" r="7.5" fill="#e62232"/><circle cx="160" cy="124" r="7.5" fill="#ff4757"/>
+</svg>

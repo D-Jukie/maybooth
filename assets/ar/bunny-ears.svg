@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 210">
+<defs>
+      <linearGradient id="beOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#e8dde6"/></linearGradient>
+      <linearGradient id="beIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffd4e2"/><stop offset="100%" stop-color="#f28aa8"/></linearGradient>
+    </defs>
+    <path d="M46 196c28-24 62-34 94-34s66 10 94 34" fill="none" stroke="#f5c6d6" stroke-width="10" stroke-linecap="round"/>
+    <!-- left tall ear -->
+    <path d="M108 166C90 120 56 46 72 16c14-14 40 4 50 48 8 36 8 72 2 100Z" fill="url(#beOut)" stroke="#d9c8d6" stroke-width="3"/>
+    <path d="M108 152C94 114 70 56 80 32c8-8 24 6 32 40 6 28 6 58 2 80Z" fill="url(#beIn)"/>
+    <!-- right tall ear -->
+    <path d="M172 166c18-46 52-120 36-150-14-14-40 4-50 48-8 36-8 72-2 100Z" fill="url(#beOut)" stroke="#d9c8d6" stroke-width="3"/>
+    <path d="M172 152c14-38 38-96 28-120-8-8-24 6-32 40-6 28-6 58-2 80Z" fill="url(#beIn)"/>
+    <!-- lace center flower -->
+    <circle cx="140" cy="162" r="11" fill="#ffffff" stroke="#f2a2bc" stroke-width="2"/>
+    <circle cx="140" cy="162" r="4.5" fill="#ffd966"/>
+</svg>

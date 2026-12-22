@@ -1,0 +1,135 @@
+import { Booth, CameraState } from "../bridge.slint";
+import { Theme } from "../tokens.slint";
+import { Label, Icon, Hit, Action } from "../components/controls.slint";
+import { Viewfinder } from "../components/viewfinder.slint";
+import { Adjustments } from "../components/panel.slint";
+
+component Progress inherits Rectangle {
+    height: 56px;
+    background: Theme.bg;
+    private property <length> margin: root.width >= 920px ? Theme.s-5 : Theme.s-3;
+    tiles := HorizontalLayout {
+        alignment: center; spacing: Theme.s-2; height: 40px;
+        for shot[i] in Booth.shots: Rectangle {
+            width: 54px; border-radius: Theme.r-s;
+            background: Theme.surface-2;
+            border-color: i == Booth.shot-index ? Theme.accent : Theme.line;
+            border-width: 1px;
+            if shot.ready: Image {
+                width: 46px; height: 32px; source: shot.image; image-fit: cover;
+            }
+            if !shot.ready: Label {
+                text: @tr("{}", i + 1); horizontal-alignment: center;
+                color: i == Booth.shot-index ? Theme.accent : Theme.text-3;
+                font-weight: 600;
+            }
+        }
+    }
+    HorizontalLayout {
+        x: root.margin; height: 20px; spacing: Theme.s-2;
+        width: min(self.preferred-width, (root.width - tiles.preferred-width) / 2 - self.x - Theme.s-2);
+        Rectangle {
+            width: 7px;
+            Rectangle {
+                width: 7px; height: 7px; border-radius: Theme.r-pill;
+                background: Booth.capturing ? Theme.accent : Theme.accent-2;
+            }
+        }
+        Label {
+            text: Booth.capturing ? @tr("Tấm {} / {}", min(Booth.shot-index + 1, Booth.shot-total), Booth.shot-total) :
+                Booth.focus-count > 0 ? @tr("Đang nét {} người", Booth.focus-count) :
+                Booth.using-still ? @tr("Ảnh có sẵn") : Booth.camera-state == CameraState.live ? @tr("Sẵn sàng") : @tr("Chờ máy ảnh");
+            color: Theme.text-2;
+        }
+    }
+    if Booth.timer-seconds > 0 && !Booth.using-still: Action {
+        x: flash-btn.x - self.width - Theme.s-2;
+        width: 40px;
+        height: 40px;
+        icon: Booth.gesture-on ? @image-url("../../../assets/icons/gesture.svg") : @image-url("../../../assets/icons/gesture-off.svg");
+        description: Booth.gesture-on ? @tr("Giơ dấu OK để chụp: đang bật, bấm để tắt") : @tr("Giơ dấu OK để chụp: đang tắt, bấm để bật");
+        active: Booth.gesture-on;
+        enabled: !Booth.capturing;
+        clicked => { Booth.toggle-gesture(); }
+    }
+    flash-btn := Action {
+        x: parent.width - self.width - root.margin;
+        width: 40px;
+        height: 40px;
+        icon: Booth.flash-on ? @image-url("../../../assets/icons/flash.svg") : @image-url("../../../assets/icons/flash-off.svg");
+        description: Booth.flash-on ? @tr("Chớp trắng khi chụp: đang bật, bấm để tắt") : @tr("Chớp trắng khi chụp: đang tắt, bấm để bật");
+        active: Booth.flash-on;
+        enabled: !Booth.capturing;
+        clicked => { Booth.toggle-flash(); }
+    }
+}
+
+component Dock inherits Rectangle {
+    background: Theme.surface;
+    private property <bool> ready: Booth.camera-state == CameraState.live || Booth.using-still;
+    private property <length> margin: root.width >= 920px ? Theme.s-5 : Theme.s-3;
+    HorizontalLayout {
+        x: root.margin; width: self.preferred-width; height: 42px; spacing: Theme.s-1;
+        Rectangle { width: 20px; Icon { source: @image-url("../../../assets/icons/layout.svg"); colorize: Theme.text-2; } }
+        if root.width >= 900px: Label { text: @tr("Bố cục"); color: Theme.text-2; width: 58px; }
+        for item in Booth.layouts: Action {
+            width: root.width >= 900px ? 56px : 50px;
+            label: item.shots == 1 ? @tr("Đơn") : @tr("{}×{}", item.cols, item.rows);
+            active: item.id == Booth.layout-id; enabled: !Booth.capturing;
+            description: item.name;
+            clicked => { Booth.select-layout(item.id); }
+        }
+    }
+    Rectangle {
+        width: 68px; height: 68px;
+        border-radius: Theme.r-pill; border-width: 3px;
+        border-color: root.ready ? Theme.shutter-ring : Theme.line-strong;
+        Rectangle {
+            width: Booth.capturing ? 30px : shutter.pressed ? 50px : 54px;
+            height: self.width;
+            border-radius: Booth.capturing ? Theme.r-s : self.width/2;
+            background: Booth.capturing ? Theme.danger : !root.ready ? Theme.line :
+                shutter.hovered ? Theme.accent-hover : Theme.accent;
+            animate width, border-radius { duration: Theme.fast; }
+        }
+        shutter := Hit {
+            label: Booth.capturing ? @tr("Huỷ chụp") : @tr("Chụp ảnh");
+            enabled: root.ready || Booth.capturing;
+            clicked => { if Booth.capturing { Booth.cancel-capture(); } else { Booth.start-capture(); } }
+        }
+    }
+    if Booth.capturing: Action {
+        x: parent.width/2 + 42px; width: 92px; height: 38px;
+        label: @tr("Huỷ chụp"); danger: true; quiet: true;
+        clicked => { Booth.cancel-capture(); }
+    }
+    HorizontalLayout {
+        x: parent.width - self.width - root.margin; width: self.preferred-width;
+        height: 42px; spacing: Theme.s-1;
+        Rectangle { width: 20px; Icon { source: @image-url("../../../assets/icons/timer.svg"); colorize: Theme.text-2; } }
+        if root.width >= 900px: Label { text: @tr("Hẹn giờ"); color: Theme.text-2; width: 62px; }
+        for sec in [0, 3, 5, 10]: Action {
+            width: root.width >= 900px ? 56px : 45px;
+            label: sec == 0 ? @tr("Tắt") : @tr("{} s", sec);
+            active: Booth.timer-seconds == sec; enabled: !Booth.capturing;
+            clicked => { Booth.timer-seconds = sec; }
+        }
+    }
+}
+
+export component BoothScreen inherits Rectangle {
+    in-out property <int> tab;
+    Adjustments {
+        x: parent.width - self.width; width: clamp(parent.width * 0.25, 320px, 360px);
+        tab <=> root.tab;
+    }
+    Rectangle {
+        x: 0; width: parent.width - clamp(parent.width * 0.25, 320px, 360px);
+        Viewfinder { y: 0; height: parent.height - dock.height - progress.height; }
+        @children
+        progress := Progress { y: parent.height - dock.height - self.height; }
+        dock := Dock {
+            y: parent.height - self.height; height: root.width >= 1500px ? 96px : 88px;
+        }
+    }
+}

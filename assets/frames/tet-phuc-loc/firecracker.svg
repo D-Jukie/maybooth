@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 130">
+  <defs>
+    <linearGradient id="fc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5313b"/>
+      <stop offset="50%" stop-color="#ff666e"/>
+      <stop offset="100%" stop-color="#a80d18"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 10v90" stroke="#f5c75d" stroke-width="4" stroke-linecap="round"/>
+  <g transform="rotate(-24 38 36)"><rect x="22" y="28" width="32" height="14" rx="4" fill="url(#fc)" stroke="#ffd66b" stroke-width="1.4"/></g>
+  <g transform="rotate(24 62 46)"><rect x="46" y="38" width="32" height="14" rx="4" fill="url(#fc)" stroke="#ffd66b" stroke-width="1.4"/></g>
+  <g transform="rotate(-22 38 64)"><rect x="22" y="56" width="32" height="14" rx="4" fill="url(#fc)" stroke="#ffd66b" stroke-width="1.4"/></g>
+  <g transform="rotate(22 62 74)"><rect x="46" y="66" width="32" height="14" rx="4" fill="url(#fc)" stroke="#ffd66b" stroke-width="1.4"/></g>
+  <g transform="rotate(-18 40 92)"><rect x="24" y="84" width="32" height="14" rx="4" fill="url(#fc)" stroke="#ffd66b" stroke-width="1.4"/></g>
+  <path d="M50 102l4 10 10 3-10 3-4 10-4-10-10-3 10-3Z" fill="#ffd859"/>
+</svg>

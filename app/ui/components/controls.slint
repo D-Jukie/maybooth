@@ -1,0 +1,432 @@
+import { Theme } from "../tokens.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export component Label inherits Text {
+    color: Theme.text;
+    font-size: Theme.t-s;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Icon inherits Image {
+    colorize: Theme.text;
+    width: 20px;
+    height: self.width;
+    image-fit: contain;
+}
+
+// The visual focus ring also works on custom controls with arbitrary content.
+export component Hit inherits FocusScope {
+    in property <string> label;
+    in property <bool> selectable;
+    in property <bool> checked;
+    in property <bool> show-focus: true;
+    out property <bool> hovered: pointer.has-hover;
+    out property <bool> pressed: pointer.pressed || self.key-down;
+    private property <bool> key-down;
+    callback clicked();
+    callback activated(bool);
+    activated(shift) => { root.clicked(); }
+    accessible-role: button;
+    accessible-label: label;
+    accessible-checkable: selectable;
+    accessible-checked: checked;
+    accessible-action-default => { if (self.enabled) { root.activated(false); } }
+    key-pressed(event) => {
+        if (event.text == Key.Return || (root.selectable && event.text == " ")) {
+            if (!self.key-down) {
+                self.key-down = true;
+                root.activated(event.modifiers.shift);
+            }
+            return accept;
+        }
+        return reject;
+    }
+    key-released(event) => { self.key-down = false; return reject; }
+    changed has-focus => { if (!self.has-focus) { self.key-down = false; } else { self.ensure-visible(ScrollBehavior.instant); } }
+    if root.show-focus && root.has-focus: Rectangle {
+        border-width: 2px; border-color: Theme.accent-2;
+        border-radius: Theme.r-s;
+    }
+    pointer := TouchArea {
+        private property <bool> shift-click;
+        enabled: root.enabled;
+        mouse-cursor: MouseCursor.pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.shift-click = event.modifiers.shift;
+            }
+        }
+        clicked => { root.activated(self.shift-click); }
+    }
+}
+
+export component Action inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <string> description: label;
+    in property <bool> active;
+    in property <bool> selectable;
+    in property <bool> primary;
+    in property <bool> quiet;
+    in property <bool> enabled: true;
+    in property <bool> danger;
+    in property <bool> show-focus: true;
+    in property <length> icon-size: 19px;
+    in property <length> type-size: Theme.t-s;
+    out property <bool> pressed: hit.pressed;
+    out property <bool> hovered: hit.hovered;
+    out property <bool> has-focus: hit.has-focus;
+    public function focus-control() { hit.focus(); }
+    callback clicked();
+    private property <color> ink: !enabled ? Theme.text-3 : primary ? Theme.on-accent :
+        danger ? Theme.danger : active ? Theme.accent : Theme.text;
+    min-width: 36px; min-height: 36px;
+    preferred-height: 40px;
+    preferred-width: max(40px, content.preferred-width + (label == "" ? 0px : 24px));
+    border-radius: Theme.r-s;
+    background: !enabled ? Theme.surface-2 :
+        primary && danger ? (hit.pressed ? Theme.danger.darker(0.15) : hit.hovered ? Theme.danger.brighter(0.12) : Theme.danger) :
+        primary ? (hit.pressed ? Theme.accent-pressed : hit.hovered ? Theme.accent-hover : Theme.accent) :
+        hit.pressed ? Theme.line : active ? Theme.accent-soft :
+        hit.hovered ? Theme.surface-hover : quiet ? transparent : Theme.surface-2;
+    border-width: primary || (quiet && !active) ? 0px : active ? 1.5px : 1px;
+    border-color: active ? Theme.accent : Theme.line;
+    animate background { duration: Theme.fast; }
+    content := HorizontalLayout {
+        width: min(self.preferred-width, parent.width - 8px);
+        spacing: Theme.s-2;
+        if root.icon.width > 0: Rectangle {
+            width: root.icon-size;
+            Icon { source: root.icon; colorize: root.ink; width: root.icon-size; }
+        }
+        if root.label != "": Label {
+            text: root.label; color: root.ink; font-size: root.type-size;
+            font-weight: root.primary || root.active ? 700 : 500;
+        }
+    }
+    hit := Hit {
+        enabled: root.enabled;
+        label: root.description;
+        selectable: root.selectable;
+        checked: root.active;
+        show-focus: root.show-focus;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Scale inherits Rectangle {
+    in property <string> label;
+    in property <float> value;
+    in property <float> low;
+    in property <float> high: 1;
+    in property <float> initial;
+    callback adjusted(float);
+    private property <float> range: max(0.00001, high - low);
+    private property <float> position: clamp((value - low) / range, 0, 1);
+    private property <float> origin: clamp(-low / range, 0, 1);
+    private property <int> number: round(value * (high <= 1 ? 100 : 1));
+    height: 60px;
+    Label { x: 2px; y: 0; height: 24px; width: parent.width - 66px; text: root.label; font-weight: 500; }
+    Label {
+        x: parent.width - self.width; y: 0; height: 24px; width: 60px;
+        horizontal-alignment: right; font-weight: 600; color: Theme.accent;
+        text: (root.low < 0 && root.number > 0 ? "+" : "") + root.number;
+    }
+    rail := Rectangle {
+        x: 9px; width: parent.width - 18px; height: 4px; y: 38px;
+        background: Theme.surface-active; border-radius: Theme.r-pill;
+        Rectangle {
+            x: parent.width * min(root.position, root.origin);
+            width: parent.width * abs(root.position - root.origin);
+            background: Theme.accent; border-radius: Theme.r-pill;
+        }
+        if root.low < 0: Rectangle {
+            width: 2px; height: 11px; background: Theme.text-2;
+            x: rail.width * root.origin - 1px;
+        }
+        Rectangle {
+            x: parent.width * root.position - self.width/2;
+            width: drag.has-hover || drag.pressed ? 18px : 16px; height: self.width;
+            border-radius: self.width/2; background: Theme.text;
+            border-color: Theme.accent; border-width: 2px;
+        }
+    }
+    focus := FocusScope {
+        changed has-focus => { if (self.has-focus) { self.ensure-visible(ScrollBehavior.instant); } }
+        accessible-role: slider;
+        accessible-label: root.label;
+        accessible-value: @tr("{}", root.number);
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow || e.text == Key.RightArrow) {
+                root.adjusted(clamp(root.value + (e.text == Key.LeftArrow ? -1 : 1) *
+                    (root.high <= 1 ? 0.01 : 1), root.low, root.high));
+                return accept;
+            }
+            if (e.text == Key.Return) { root.adjusted(root.initial); return accept; }
+            return reject;
+        }
+        if self.has-focus: Rectangle { border-color: Theme.accent-2; border-width: 2px; border-radius: Theme.r-s; }
+        drag := TouchArea {
+            mouse-cursor: MouseCursor.pointer;
+            function update-position() {
+                root.adjusted(root.low + clamp((self.mouse-x - rail.x) / rail.width, 0, 1) * root.range);
+            }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { self.update-position(); }
+            }
+            moved => { if (self.pressed) { self.update-position(); } }
+            double-clicked => { root.adjusted(root.initial); }
+        }
+    }
+}
+
+export component Picker inherits Rectangle {
+    in property <image> icon;
+    in property <[string]> options;
+    in property <int> selected;
+    in property <string> hint;
+    in property <bool> enabled: true;
+    in property <length> popup-width: max(self.width, 210px);
+    callback choose(int);
+    private property <int> highlighted: 0;
+    private property <bool> open-enabled: root.enabled && root.options.length > 0;
+    changed open-enabled => { if (!self.open-enabled) { menu.close(); } }
+
+    function open-menu() {
+        if (!root.open-enabled) { return; }
+        root.highlighted = clamp(root.selected, 0, max(0, root.options.length - 1));
+        menu.show();
+    }
+
+    background: !root.open-enabled ? Theme.surface-2 : area.hovered ? Theme.surface-hover : Theme.surface-2;
+    border-radius: Theme.r-s;
+    border-width: 1px; border-color: Theme.line;
+
+    HorizontalLayout {
+        padding-left: Theme.s-2; padding-right: Theme.s-2; spacing: Theme.s-2;
+        if root.icon.width > 0: Rectangle {
+            width: 18px;
+            Icon { width: 18px; source: root.icon; colorize: root.open-enabled ? Theme.text-2 : Theme.text-3; }
+        }
+        Label {
+            text: root.selected >= 0 && root.selected < root.options.length ? root.options[root.selected] : root.hint;
+            color: root.open-enabled ? Theme.text : Theme.text-3;
+            horizontal-stretch: 1;
+        }
+        Rectangle {
+            width: 16px;
+            Icon { width: 14px; source: @image-url("../../../assets/icons/chevron-down.svg"); colorize: root.open-enabled ? Theme.text-2 : Theme.text-3; }
+        }
+    }
+
+    area := FocusScope {
+        enabled: root.open-enabled;
+        out property <bool> hovered: pointer.has-hover;
+        accessible-role: combobox;
+        accessible-label: root.hint;
+        accessible-value: root.selected >= 0 && root.selected < root.options.length ? root.options[root.selected] : "";
+        accessible-action-default => { root.open-menu(); }
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " " || e.text == Key.DownArrow) {
+                root.open-menu();
+                return accept;
+            }
+            return reject;
+        }
+        changed has-focus => { if (self.has-focus) { self.ensure-visible(ScrollBehavior.instant); } }
+        if self.has-focus: Rectangle {
+            border-width: 2px; border-color: Theme.accent-2;
+            border-radius: Theme.r-s;
+        }
+        pointer := TouchArea {
+            enabled: root.open-enabled;
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { root.open-menu(); }
+        }
+    }
+
+    menu := PopupWindow {
+        y: root.height + Theme.s-1;
+        width: root.popup-width;
+        height: min(320px, root.options.length * 42px + 16px);
+        close-policy: close-on-click-outside;
+        forward-focus: popup-keys;
+        Rectangle {
+            background: Theme.surface;
+            border-color: Theme.line-strong;
+            border-width: 1px;
+            border-radius: Theme.r-s;
+        }
+        popup-keys := FocusScope {
+            function reveal-highlight() {
+                let top = root.highlighted * 42px;
+                let bottom = top + 42px;
+                menu-scroll.content-y = clamp(menu-scroll.content-y, -top, min(0px, menu-scroll.visible-height - bottom));
+            }
+            init => { self.reveal-highlight(); }
+            key-pressed(e) => {
+                if (e.text == Key.DownArrow) {
+                    root.highlighted = mod(root.highlighted + 1, max(1, root.options.length));
+                    self.reveal-highlight();
+                    return accept;
+                }
+                if (e.text == Key.UpArrow) {
+                    root.highlighted = mod(root.highlighted - 1 + max(1, root.options.length), max(1, root.options.length));
+                    self.reveal-highlight();
+                    return accept;
+                }
+                if (e.text == Key.Return || e.text == " ") {
+                    let idx = root.highlighted;
+                    root.choose(idx);
+                    menu.close();
+                    area.focus();
+                    return accept;
+                }
+                if (e.text == Key.Escape) {
+                    menu.close();
+                    area.focus();
+                    return accept;
+                }
+                return reject;
+            }
+            menu-scroll := ScrollView {
+                x: 8px; y: 8px;
+                width: parent.width - 16px; height: parent.height - 16px;
+                content-height: choices.preferred-height;
+                choices := VerticalLayout {
+                    y: 0; x: 0; width: parent.visible-width; height: self.preferred-height;
+                    for opt[i] in root.options: Rectangle {
+                        private property <bool> is-selected: i == root.selected;
+                        private property <bool> is-hi: i == root.highlighted;
+                        height: 42px;
+                        border-radius: Theme.r-s;
+                        background: item-touch.pressed ? Theme.line
+                            : is-selected ? Theme.accent-soft
+                            : (item-touch.has-hover || is-hi) ? Theme.surface-hover : transparent;
+                        border-width: is-selected ? 1.5px : (is-hi && popup-keys.has-focus) ? 1.5px : 0px;
+                        border-color: is-selected ? Theme.accent : Theme.accent-2;
+                        HorizontalLayout {
+                            padding-left: Theme.s-3; padding-right: Theme.s-3; spacing: Theme.s-2;
+                            Label {
+                                text: opt;
+                                color: is-selected ? Theme.accent : Theme.text;
+                                font-weight: is-selected ? 700 : 500;
+                                horizontal-stretch: 1;
+                            }
+                            if is-selected: Rectangle {
+                                width: 18px;
+                                Icon { width: 16px; source: @image-url("../../../assets/icons/check.svg"); colorize: Theme.accent; }
+                            }
+                        }
+                        item-touch := TouchArea {
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => {
+                                root.choose(i);
+                                menu.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component Switch inherits Rectangle {
+    in property <string> label;
+    in property <string> description: label;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <bool> flat;
+    in property <image> icon;
+    in property <string> key-hint;
+    callback toggled();
+
+    private property <bool> key-down;
+    height: max(root.flat ? 52px : 44px, content.preferred-height + 2 * Theme.s-2);
+    border-radius: Theme.r-s;
+    background: root.flat ? transparent : root.enabled && area.has-hover ? Theme.surface-hover : Theme.surface-2;
+    border-width: root.flat ? 0px : 1px;
+    border-color: root.checked ? Theme.accent.with-alpha(0.55) : Theme.line;
+    animate background, border-color { duration: Theme.fast; }
+    if root.flat: Rectangle {
+        x: -Theme.s-3;
+        y: 2px;
+        width: root.width + 2 * Theme.s-3;
+        height: root.height - 4px;
+        border-radius: Theme.r-s;
+        background: root.enabled && area.has-hover ? Theme.surface-hover : transparent;
+        animate background { duration: Theme.fast; }
+    }
+
+    content := HorizontalLayout {
+        padding-left: root.flat ? 0px : Theme.s-3; padding-right: root.flat ? 0px : Theme.s-3;
+        spacing: Theme.s-3;
+        if root.icon.width > 0: Rectangle {
+            width: 18px;
+            Icon { width: 18px; source: root.icon; colorize: Theme.text-2; }
+        }
+        Label {
+            text: root.label;
+            font-weight: 500;
+            color: root.enabled ? Theme.text : Theme.text-3;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        if root.key-hint != "": Label { text: root.key-hint; color: Theme.text-2; }
+        Rectangle {
+            width: 44px;
+            Rectangle {
+                width: 44px; height: 24px;
+                border-radius: Theme.r-pill;
+                background: !root.enabled ? Theme.surface-active : root.checked ? Theme.accent : Theme.surface-active;
+                border-width: 1px;
+                border-color: !root.enabled ? Theme.line : root.checked ? Theme.accent : Theme.line-strong;
+                animate background, border-color { duration: Theme.fast; }
+                Rectangle {
+                    x: root.checked ? parent.width - self.width - 3px : 3px;
+                    y: 3px;
+                    width: 18px; height: 18px;
+                    border-radius: Theme.r-pill;
+                    background: !root.enabled ? Theme.text-3 : root.checked ? Theme.on-accent : Theme.text;
+                    animate x, background { duration: Theme.fast; }
+                }
+            }
+        }
+    }
+
+    focus := FocusScope {
+        x: root.flat ? -Theme.s-3 : 0px;
+        y: root.flat ? 2px : 0px;
+        width: root.width - 2 * self.x;
+        height: root.height - 2 * self.y;
+        enabled: root.enabled;
+        accessible-role: switch;
+        accessible-label: root.description;
+        accessible-checkable: true;
+        accessible-checked: root.checked;
+        accessible-action-default => { if (root.enabled) { root.toggled(); } }
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                if (!root.key-down) { root.key-down = true; root.toggled(); }
+                return accept;
+            }
+            return reject;
+        }
+        key-released(e) => { root.key-down = false; return reject; }
+        changed has-focus => {
+            if (!self.has-focus) { root.key-down = false; }
+            else { self.ensure-visible(ScrollBehavior.instant); }
+        }
+        if self.has-focus: Rectangle {
+            border-width: 2px; border-color: Theme.accent-2;
+            border-radius: Theme.r-s;
+        }
+        area := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: MouseCursor.pointer;
+            clicked => { root.toggled(); }
+        }
+    }
+}

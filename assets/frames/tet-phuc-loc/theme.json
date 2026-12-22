@@ -1,0 +1,57 @@
+{
+  "id": "tet-phuc-loc",
+  "name": "Tết Sum Vầy",
+  "name_en": "Tết reunion",
+  "category": "tet",
+  "background": {
+    "type": "gradient",
+    "from": "#fdf1d2",
+    "to": "#f2d49b",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.018,
+    "border_width": 0.007,
+    "border_color": "#c21b22",
+    "shadow": 0.22
+  },
+  "decorations": [
+    {
+      "svg": "firecracker.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.15,
+      "dx": 0.075,
+      "dy": 0.1,
+      "rotation": -10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "banh-chung.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.135,
+      "dx": -0.095,
+      "dy": -0.072,
+      "rotation": 6,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "petal-spark.svg",
+      "anchor": "slot-top-right",
+      "slots": "all",
+      "size": 0.14,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Tết Sum Vầy",
+    "color": "#a8121b",
+    "font": "display",
+    "date": true
+  }
+}

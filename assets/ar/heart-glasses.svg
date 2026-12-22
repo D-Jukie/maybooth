@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 110">
+<defs>
+      <linearGradient id="hgLens" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ff85a8" stop-opacity="0.72"/>
+        <stop offset="100%" stop-color="#e3295d" stop-opacity="0.58"/>
+      </linearGradient>
+      <linearGradient id="hgRim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff2b8"/><stop offset="50%" stop-color="#f0ba4d"/><stop offset="100%" stop-color="#b87b16"/>
+      </linearGradient>
+    </defs>
+    <!-- bridge -->
+    <path d="M122 44c10-8 26-8 36 0" fill="none" stroke="url(#hgRim)" stroke-width="5.5" stroke-linecap="round"/>
+    <!-- left heart lens -->
+    <path d="M74 96C68 91 20 62 20 38a24 24 0 0 1 46-10l8 9 8-9a24 24 0 0 1 46 10c0 24-48 53-54 58Z" fill="url(#hgLens)" stroke="url(#hgRim)" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M36 36l18-12M34 52l30-20" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+    <!-- right heart lens -->
+    <path d="M206 96c-6-5-54-34-54-58a24 24 0 0 1 46-10l8 9 8-9a24 24 0 0 1 46 10c0 24-48 53-54 58Z" fill="url(#hgLens)" stroke="url(#hgRim)" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M168 36l18-12M166 52l30-20" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+</svg>

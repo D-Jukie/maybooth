@@ -1,0 +1,68 @@
+{
+  "id": "summer-bien-xanh",
+  "name": "Biển Xanh Nắng Vàng",
+  "name_en": "Sunny ocean",
+  "category": "summer",
+  "background": {
+    "type": "gradient",
+    "from": "#dff7fa",
+    "to": "#a5e1ec",
+    "angle": 170
+  },
+  "slot": {
+    "radius": 0.022,
+    "border_width": 0.007,
+    "border_color": "#ffffff",
+    "shadow": 0.18
+  },
+  "decorations": [
+    {
+      "svg": "palm-leaf.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.36,
+      "dx": 0.14,
+      "dy": 0.07,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "orange-slice.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 16,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "seashell.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.17,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "seashell.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.1,
+      "dy": -0.072,
+      "rotation": 12,
+      "flip": true,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Mùa Hè Rực Rỡ",
+    "color": "#0f566e",
+    "font": "script",
+    "date": true
+  }
+}

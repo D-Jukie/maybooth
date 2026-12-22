@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 116">
+<defs>
+        <radialGradient id="cp" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#fff8f2"/><stop offset="100%" stop-color="#f2d6c2"/></radialGradient>
+        <radialGradient id="pd" cx="38%" cy="35%" r="65%"><stop offset="0%" stop-color="#ffb8cc"/><stop offset="100%" stop-color="#f06e93"/></radialGradient>
+      </defs>
+      <g fill="#ffffff" stroke="#ffffff" stroke-width="10">
+        <circle cx="28" cy="46" r="14"/><circle cx="50" cy="28" r="14"/><circle cx="76" cy="28" r="14"/><circle cx="96" cy="48" r="14"/>
+        <ellipse cx="60" cy="74" rx="36" ry="30"/>
+      </g>
+      <circle cx="28" cy="46" r="14" fill="url(#cp)"/><circle cx="50" cy="28" r="14" fill="url(#cp)"/>
+      <circle cx="76" cy="28" r="14" fill="url(#cp)"/><circle cx="96" cy="48" r="14" fill="url(#cp)"/>
+      <ellipse cx="60" cy="74" rx="36" ry="30" fill="url(#cp)"/>
+      <ellipse cx="28" cy="46" rx="8" ry="10" transform="rotate(-16 28 46)" fill="url(#pd)"/>
+      <ellipse cx="50" cy="28" rx="8" ry="10" transform="rotate(-6 50 28)" fill="url(#pd)"/>
+      <ellipse cx="76" cy="28" rx="8" ry="10" transform="rotate(6 76 28)" fill="url(#pd)"/>
+      <ellipse cx="96" cy="48" rx="8" ry="10" transform="rotate(18 96 48)" fill="url(#pd)"/>
+      <path d="M60 54c12 0 24 12 22 24-2 9-12 10-22 7-10 3-20 2-22-7-2-12 10-24 22-24Z" fill="url(#pd)"/>
+</svg>

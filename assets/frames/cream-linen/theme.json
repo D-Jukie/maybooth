@@ -1,0 +1,58 @@
+{
+  "id": "cream-linen",
+  "name": "Kem Giấy Ảnh",
+  "name_en": "Cream paper",
+  "category": "basic",
+  "background": {
+    "type": "gradient",
+    "from": "#f6efe3",
+    "to": "#eadcc8",
+    "angle": 155
+  },
+  "slot": {
+    "radius": 0.008,
+    "border_width": 0.005,
+    "border_color": "#fffcf7",
+    "shadow": 0.22
+  },
+  "decorations": [
+    {
+      "svg": "photo-corner.svg",
+      "anchor": "slot-top-left",
+      "slots": "all",
+      "size": 0.13,
+      "dx": 0.052,
+      "dy": 0.052,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "photo-corner.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "all",
+      "size": 0.13,
+      "dx": -0.052,
+      "dy": -0.052,
+      "rotation": 180,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "wax-stamp.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.12,
+      "dx": -0.1,
+      "dy": -0.072,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Kỷ Niệm Đẹp",
+    "color": "#4a382c",
+    "font": "display",
+    "date": true
+  }
+}

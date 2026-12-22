@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 120">
+  <defs>
+    <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0a6"/>
+      <stop offset="50%" stop-color="#f2be49"/>
+      <stop offset="100%" stop-color="#b57a18"/>
+    </linearGradient>
+    <linearGradient id="tr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ef2d3e"/>
+      <stop offset="100%" stop-color="#9e0c1b"/>
+    </linearGradient>
+  </defs>
+  <path d="M45 6v14" stroke="#f7cb63" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="45" cy="46" r="26" fill="url(#cg)" stroke="#9e6710" stroke-width="2.2"/>
+  <circle cx="45" cy="46" r="20" fill="none" stroke="#fff3ba" stroke-width="1.6"/>
+  <rect x="37" y="38" width="16" height="16" rx="2" fill="#8f0d1e" stroke="#9e6710" stroke-width="2"/>
+  <path d="M45 72v8" stroke="#f7cb63" stroke-width="4"/>
+  <rect x="39" y="77" width="12" height="7" rx="3" fill="url(#cg)"/>
+  <path d="M40 84l-6 28h22l-6-28Z" fill="url(#tr)"/>
+  <path d="M45 84v28M42 84l-3 28M48 84l3 28" stroke="#ff7a84" stroke-width="1.2" opacity="0.65"/>
+</svg>

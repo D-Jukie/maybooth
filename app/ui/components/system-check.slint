@@ -1,0 +1,212 @@
+import { Config, CheckState, CheckItem } from "../bridge.slint";
+import { Theme } from "../tokens.slint";
+import { Action, Icon, Label } from "controls.slint";
+import { SettingsCard, SettingDivider } from "settings-controls.slint";
+
+global CheckRating {
+    public pure function color(level: int) -> color {
+        return level >= 3 ? Theme.success : level == 2 ? Theme.success.with-alpha(0.76) :
+            level == 1 ? Theme.warning : Theme.danger;
+    }
+    public pure function label(level: int) -> string {
+        return level >= 3 ? @tr("Rất tốt") : level == 2 ? @tr("Tốt") :
+            level == 1 ? @tr("Dùng được") : @tr("Chưa đủ");
+    }
+}
+
+component CheckMeter inherits Rectangle {
+    private property <int> level: clamp(Config.check-level, 0, 3);
+    private property <color> ink: CheckRating.color(level);
+    width: 76px; height: 76px;
+    border-radius: Theme.r-pill;
+    background: root.ink.with-alpha(0.12);
+    border-width: 1px;
+    border-color: root.ink;
+    accessible-role: image;
+    accessible-label: CheckRating.label(level);
+    Icon {
+        y: 15px; width: 29px;
+        source: @image-url("../../../assets/icons/gauge.svg");
+        colorize: root.ink;
+    }
+    HorizontalLayout {
+        y: 53px; width: 51px; height: 4px;
+        spacing: 3px;
+        for notch in 4: Rectangle {
+            border-radius: Theme.r-pill;
+            background: notch <= root.level ? root.ink : Theme.line-strong;
+        }
+    }
+}
+
+component CheckItemRow inherits HorizontalLayout {
+    in property <CheckItem> item;
+    spacing: Theme.s-3;
+    padding-top: Theme.s-2; padding-bottom: Theme.s-2;
+    min-height: 58px;
+    Rectangle {
+        width: 34px;
+        Rectangle {
+            width: 34px; height: 34px;
+            background: Theme.surface-2;
+            border-radius: Theme.r-s;
+            Icon {
+                width: 18px; colorize: Theme.text-2;
+                source: root.item.id == "cpu" ? @image-url("../../../assets/icons/cpu.svg") :
+                    root.item.id == "gpu" ? @image-url("../../../assets/icons/gpu.svg") :
+                    root.item.id == "ram" ? @image-url("../../../assets/icons/ram.svg") :
+                    root.item.id == "disk" ? @image-url("../../../assets/icons/disk.svg") :
+                    @image-url("../../../assets/icons/camera.svg");
+            }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center; spacing: 2px;
+        Label { text: root.item.name; font-size: Theme.t-xs; color: Theme.text-2; wrap: word-wrap; }
+        Label { text: root.item.value; min-width: 0px; font-weight: 600; wrap: word-wrap; }
+        if root.item.note != "": Label {
+            text: root.item.note; min-width: 0px;
+            font-size: Theme.t-xs; color: Theme.text-2; wrap: word-wrap;
+        }
+    }
+    VerticalLayout {
+        width: 188px;
+        alignment: center; spacing: Theme.s-1;
+        if root.item.need != "": Label {
+            text: @tr("Nên có: {}", root.item.need);
+            horizontal-alignment: right;
+            font-size: Theme.t-xs; color: Theme.text-2;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: end;
+            Rectangle {
+                width: rank.preferred-width + 2 * Theme.s-2; height: 20px;
+                border-radius: Theme.r-pill;
+                background: CheckRating.color(root.item.level).with-alpha(0.12);
+                rank := Label {
+                    text: CheckRating.label(root.item.level);
+                    color: CheckRating.color(root.item.level);
+                    font-size: Theme.t-xs; font-weight: 600;
+                }
+            }
+        }
+    }
+}
+
+export component SystemCheck inherits VerticalLayout {
+    spacing: Theme.s-2;
+    Label {
+        text: @tr("ĐÁNH GIÁ CẤU HÌNH");
+        font-size: Theme.t-xs; font-weight: 600; color: Theme.text-2;
+    }
+    if Config.check-state == CheckState.none: SettingsCard {
+        HorizontalLayout {
+            spacing: Theme.s-4;
+            Label {
+                text: @tr("Kiểm tra máy của bạn chạy {} mượt đến đâu", "Mây Booth");
+                horizontal-stretch: 1; wrap: word-wrap;
+            }
+            Action { label: @tr("Đánh giá máy"); primary: true; clicked => { Config.start-check(); } }
+        }
+    }
+    if Config.check-state == CheckState.running: SettingsCard {
+        HorizontalLayout {
+            spacing: Theme.s-4;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: Theme.s-2;
+                Label {
+                    text: Config.check-step == "" ? @tr("Đang đánh giá máy…") : Config.check-step;
+                    font-weight: 600; wrap: word-wrap;
+                }
+                Rectangle {
+                    height: 5px;
+                    border-radius: Theme.r-pill;
+                    background: Theme.surface-active;
+                    accessible-role: progress-indicator;
+                    accessible-label: @tr("Tiến độ đánh giá máy");
+                    accessible-value: @tr("{}%", round(100 * clamp(Config.check-progress, 0, 1)));
+                    Rectangle {
+                        x: 0; width: parent.width * clamp(Config.check-progress, 0, 1);
+                        border-radius: Theme.r-pill;
+                        background: Theme.accent;
+                        animate width { duration: Theme.normal; easing: ease-out; }
+                    }
+                }
+            }
+            Action { label: @tr("Dừng"); clicked => { Config.cancel-check(); } }
+        }
+    }
+    if Config.check-state == CheckState.done: VerticalLayout {
+        spacing: Theme.s-3;
+        SettingsCard {
+            HorizontalLayout {
+                spacing: Theme.s-4;
+                Rectangle { width: 76px; min-height: 76px; CheckMeter {} }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center; spacing: Theme.s-1;
+                    Label {
+                        text: Config.check-title; font-size: Theme.t-l; font-weight: 700;
+                        min-width: 0px; wrap: word-wrap;
+                    }
+                    Label { text: Config.check-detail; min-width: 0px; color: Theme.text-2; wrap: word-wrap; }
+                    if Config.check-when != "": Label {
+                        text: Config.check-when; font-size: Theme.t-xs; color: Theme.text-3; wrap: word-wrap;
+                    }
+                }
+                Rectangle {
+                    width: retest.preferred-width;
+                    retest := Action { label: @tr("Đo lại"); height: 40px; clicked => { Config.start-check(); } }
+                }
+            }
+        }
+        if Config.check-items.length > 0: SettingsCard {
+            for item[i] in Config.check-items: VerticalLayout {
+                if i > 0: SettingDivider {}
+                CheckItemRow { item: item; }
+            }
+        }
+        VerticalLayout {
+            spacing: Theme.s-2;
+            Label { text: @tr("Gợi ý để mượt hơn"); font-size: Theme.t-m; font-weight: 600; }
+            SettingsCard {
+                if Config.check-tips.length == 0: HorizontalLayout {
+                    min-height: 34px; spacing: Theme.s-2;
+                    Rectangle {
+                        width: 20px;
+                        Icon {
+                            source: @image-url("../../../assets/icons/check.svg");
+                            colorize: Theme.success;
+                        }
+                    }
+                    Label { text: @tr("Không cần chỉnh gì thêm"); }
+                }
+                for tip[i] in Config.check-tips: VerticalLayout {
+                    if i > 0: SettingDivider {}
+                    HorizontalLayout {
+                        min-height: 54px; spacing: Theme.s-3;
+                        Rectangle {
+                            width: 20px;
+                            Icon {
+                                source: @image-url("../../../assets/icons/lamp.svg");
+                                colorize: Theme.accent-2;
+                            }
+                        }
+                        Label { text: tip.text; horizontal-stretch: 1; min-width: 0px; wrap: word-wrap; }
+                        if tip.action != "": Rectangle {
+                            width: tip-button.preferred-width;
+                            tip-button := Action {
+                                label: tip.action; height: 36px;
+                                clicked => { Config.apply-tip(tip.id); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

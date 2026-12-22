@@ -1,0 +1,68 @@
+{
+  "id": "sky-cloud",
+  "name": "Mây Xanh",
+  "name_en": "Blue sky",
+  "category": "basic",
+  "background": {
+    "type": "gradient",
+    "from": "#d6ecff",
+    "to": "#a8d4fc",
+    "angle": 175
+  },
+  "slot": {
+    "radius": 0.024,
+    "border_width": 0.007,
+    "border_color": "#ffffff",
+    "shadow": 0.15
+  },
+  "decorations": [
+    {
+      "svg": "fluffy-cloud.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.34,
+      "dx": 0.14,
+      "dy": 0.06,
+      "rotation": -3,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "fluffy-cloud.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.14,
+      "dy": -0.072,
+      "rotation": 4,
+      "flip": true,
+      "layer": "over"
+    },
+    {
+      "svg": "sky-star.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.14,
+      "dx": 0.01,
+      "dy": -0.01,
+      "rotation": 10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "sky-star.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.13,
+      "dx": -0.01,
+      "dy": 0.01,
+      "rotation": -12,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Dưới Bầu Trời Xanh",
+    "color": "#1d4473",
+    "font": "script",
+    "date": true
+  }
+}

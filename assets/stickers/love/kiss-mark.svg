@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 96">
+<defs>
+        <linearGradient id="km" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff6b8b"/><stop offset="55%" stop-color="#e3224c"/><stop offset="100%" stop-color="#9e0e2f"/></linearGradient>
+      </defs>
+      <path d="M16 48c16-14 32-30 46-24 5 2 8 6 8 6s3-4 8-6c14-6 30 10 46 24-18 22-34 34-54 34S34 70 16 48Z" fill="#ffffff" stroke="#ffffff" stroke-width="11" stroke-linejoin="round"/>
+      <path d="M16 48c16-14 32-30 46-24 5 2 8 6 8 6s3-4 8-6c14-6 30 10 46 24-18 2-36 3-54 3s-36-1-54-3Z" fill="url(#km)"/>
+      <path d="M22 52c16 4 32 5 48 5s32-1 48-5c-15 19-30 30-48 30S37 71 22 52Z" fill="url(#km)"/>
+      <path d="M40 62c12 8 32 9 48 2" fill="none" stroke="#ffb3c6" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+      <ellipse cx="48" cy="36" rx="9" ry="3.5" transform="rotate(-12 48 36)" fill="#ffffff" opacity="0.45"/>
+</svg>

@@ -1,0 +1,926 @@
+[
+  {
+    "id": "p1-chu-v-sat-mat",
+    "name": "Chữ V sát mắt",
+    "name_en": "Eye-corner V sign",
+    "people": 1,
+    "framing": "close",
+    "tip": "Giơ hai ngón chữ V sát đuôi mắt, nghiêng nhẹ đầu cười tươi.",
+    "tip_en": "Hold a V sign near the corner of your eye, tilt your head slightly, and smile.",
+    "heads": [
+      [
+        0.49,
+        0.36,
+        0.285,
+        7
+      ]
+    ]
+  },
+  {
+    "id": "p1-tim-ngon-tay",
+    "name": "Bắn tim ngón tay",
+    "name_en": "Finger heart",
+    "people": 1,
+    "framing": "close",
+    "tip": "Bắt chéo ngón cái và trỏ ngang má, mỉm cười thật tự nhiên.",
+    "tip_en": "Cross your thumb and index finger by your cheek with a relaxed smile.",
+    "heads": [
+      [
+        0.475,
+        0.36,
+        0.285,
+        -5
+      ]
+    ]
+  },
+  {
+    "id": "p1-tim-ap-ma",
+    "name": "Tim áp má",
+    "name_en": "Cheek half-heart",
+    "people": 1,
+    "framing": "close",
+    "tip": "Cong bàn tay tạo nửa trái tim áp nhẹ lên má, nghiêng đầu.",
+    "tip_en": "Curve your hand into a half-heart gently against your cheek and tilt your head.",
+    "heads": [
+      [
+        0.47,
+        0.36,
+        0.285,
+        8
+      ]
+    ]
+  },
+  {
+    "id": "p1-chong-cam-hoa",
+    "name": "Chống cằm hoa",
+    "name_en": "Flower cup chin",
+    "people": 1,
+    "framing": "close",
+    "tip": "Xoè hai bàn tay nâng nhẹ cằm như bông hoa đang nở.",
+    "tip_en": "Cup both hands lightly under your chin like a blooming flower.",
+    "heads": [
+      [
+        0.5,
+        0.345,
+        0.28,
+        -4
+      ]
+    ]
+  },
+  {
+    "id": "p1-ma-banh-bao",
+    "name": "Má bánh bao",
+    "name_en": "Dumpling cheeks",
+    "people": 1,
+    "framing": "close",
+    "tip": "Phồng nhẹ hai má, dùng hai ngón trỏ ấn dịu vào giữa má.",
+    "tip_en": "Puff both cheeks slightly and poke them gently with your index fingers.",
+    "heads": [
+      [
+        0.5,
+        0.35,
+        0.285,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p1-nhay-mat-v",
+    "name": "Nháy mắt tinh nghịch",
+    "name_en": "Playful wink",
+    "people": 1,
+    "framing": "close",
+    "tip": "Nháy một mắt, nghiêng đầu nhẹ và giơ tay chữ V gần cằm.",
+    "tip_en": "Wink one eye, tilt your head slightly, and hold a V sign near your chin.",
+    "heads": [
+      [
+        0.51,
+        0.355,
+        0.285,
+        -9
+      ]
+    ]
+  },
+  {
+    "id": "p1-ngac-nhien",
+    "name": "Ngạc nhiên dễ thương",
+    "name_en": "Cute surprise",
+    "people": 1,
+    "framing": "close",
+    "tip": "Mở to mắt, miệng chữ O, áp hai bàn tay sát hai bên má.",
+    "tip_en": "Widen your eyes with a little 'O' mouth and press both palms gently to your cheeks.",
+    "heads": [
+      [
+        0.5,
+        0.35,
+        0.28,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p1-khung-cam-ngau",
+    "name": "Khung cằm cực ngầu",
+    "name_en": "Cool chin frame",
+    "people": 1,
+    "framing": "close",
+    "tip": "Tạo chữ L bằng ngón cái và trỏ đỡ cằm, nhìn thẳng ống kính.",
+    "tip_en": "Frame your chin with an L-shape of your thumb and finger while looking straight ahead.",
+    "heads": [
+      [
+        0.5,
+        0.345,
+        0.28,
+        4
+      ]
+    ]
+  },
+  {
+    "id": "p1-hai-tay-tim-nguc",
+    "name": "Hai tay ghép tim",
+    "name_en": "Two-hand heart",
+    "people": 1,
+    "framing": "half",
+    "tip": "Chụm hai bàn tay tạo trái tim trước ngực, nghiêng nhẹ vai.",
+    "tip_en": "Form a heart with both hands in front of your chest and angle your shoulders slightly.",
+    "heads": [
+      [
+        0.5,
+        0.25,
+        0.19,
+        5
+      ]
+    ]
+  },
+  {
+    "id": "p1-vay-tay-chao",
+    "name": "Vẫy tay chào",
+    "name_en": "Friendly wave",
+    "people": 1,
+    "framing": "half",
+    "tip": "Giơ một tay vẫy chào thật tươi, tay kia chống nhẹ lên hông.",
+    "tip_en": "Give a bright wave with one hand and rest the other lightly on your hip.",
+    "heads": [
+      [
+        0.485,
+        0.255,
+        0.19,
+        -6
+      ]
+    ]
+  },
+  {
+    "id": "p1-tay-meo-cute",
+    "name": "Tay mèo dễ thương",
+    "name_en": "Cute cat paws",
+    "people": 1,
+    "framing": "half",
+    "tip": "Nắm nhẹ hai tay kiểu vuốt mèo ngang má, hơi nghiêng đầu.",
+    "tip_en": "Curl both hands softly like cat paws beside your cheeks and tilt your head.",
+    "heads": [
+      [
+        0.5,
+        0.255,
+        0.19,
+        7
+      ]
+    ]
+  },
+  {
+    "id": "p1-chao-kieu-han",
+    "name": "Chào kiểu Hàn",
+    "name_en": "K-pop salute",
+    "people": 1,
+    "framing": "half",
+    "tip": "Đưa bàn tay thẳng chào nhẹ bên thái dương, tay kia đút túi.",
+    "tip_en": "Touch two fingers crisply near your temple in a playful salute, other hand in your pocket.",
+    "heads": [
+      [
+        0.485,
+        0.255,
+        0.19,
+        -4
+      ]
+    ]
+  },
+  {
+    "id": "p2-nua-tim-ghep-doi",
+    "name": "Nửa tim ghép đôi",
+    "name_en": "Shared heart",
+    "people": 2,
+    "framing": "close",
+    "tip": "Hai người đưa tay giữa khung ghép thành một trái tim.",
+    "tip_en": "Bring one hand each to the center to complete a single heart together.",
+    "heads": [
+      [
+        0.275,
+        0.355,
+        0.24,
+        5
+      ],
+      [
+        0.725,
+        0.375,
+        0.236,
+        -6
+      ]
+    ]
+  },
+  {
+    "id": "p2-tua-dau-ngot",
+    "name": "Tựa đầu ngọt ngào",
+    "name_en": "Sweet head lean",
+    "people": 2,
+    "framing": "close",
+    "tip": "Nghiêng đầu tựa sát vào nhau, cùng mỉm cười thật gần.",
+    "tip_en": "Lean your heads gently together and share a warm, close-up smile.",
+    "heads": [
+      [
+        0.37,
+        0.355,
+        0.242,
+        12
+      ],
+      [
+        0.63,
+        0.38,
+        0.238,
+        -14
+      ]
+    ]
+  },
+  {
+    "id": "p2-khoac-vai-than",
+    "name": "Khoác vai thân thiết",
+    "name_en": "Arm around buddy",
+    "people": 2,
+    "framing": "close",
+    "tip": "Một người vòng tay khoác vai, người kia giơ chữ V sát má.",
+    "tip_en": "One wraps an arm over the other's shoulder while the other throws up a V sign.",
+    "heads": [
+      [
+        0.34,
+        0.335,
+        0.242,
+        6
+      ],
+      [
+        0.645,
+        0.405,
+        0.236,
+        -8
+      ]
+    ]
+  },
+  {
+    "id": "p2-choc-ma-nhau",
+    "name": "Chọc má nhau",
+    "name_en": "Cheek poke",
+    "people": 2,
+    "framing": "close",
+    "tip": "Người này chọc nhẹ vào má người kia, cả hai cười rạng rỡ.",
+    "tip_en": "One playfully pokes the other's cheek while you both beam at the lens.",
+    "heads": [
+      [
+        0.31,
+        0.37,
+        0.238,
+        8
+      ],
+      [
+        0.68,
+        0.37,
+        0.238,
+        -6
+      ]
+    ]
+  },
+  {
+    "id": "p2-hai-chu-v-sat-nhau",
+    "name": "Đôi bạn chữ V",
+    "name_en": "Twin V signs",
+    "people": 2,
+    "framing": "close",
+    "tip": "Chụm sát hai đầu, mỗi người giơ chữ V ra phía ngoài má.",
+    "tip_en": "Bring your heads close together and hold V signs beside your outer cheeks.",
+    "heads": [
+      [
+        0.355,
+        0.375,
+        0.238,
+        9
+      ],
+      [
+        0.645,
+        0.375,
+        0.238,
+        -9
+      ]
+    ]
+  },
+  {
+    "id": "p2-hon-ma-ngai-ngung",
+    "name": "Hôn má ngại ngùng",
+    "name_en": "Shy cheek kiss",
+    "people": 2,
+    "framing": "close",
+    "tip": "Một người hôn nhẹ lên má, người kia cười ngượng áp tay má.",
+    "tip_en": "One leans in for a gentle cheek kiss while the other smiles shyly.",
+    "heads": [
+      [
+        0.37,
+        0.36,
+        0.24,
+        16
+      ],
+      [
+        0.655,
+        0.375,
+        0.238,
+        -6
+      ]
+    ]
+  },
+  {
+    "id": "p2-kinh-mat-tay",
+    "name": "Mắt kính bàn tay",
+    "name_en": "Hand glasses",
+    "people": 2,
+    "framing": "close",
+    "tip": "Tạo vòng tròn bằng tay đặt trước mắt như đeo kính vui nhộn.",
+    "tip_en": "Circle your fingers around your eyes like playful pretend glasses.",
+    "heads": [
+      [
+        0.34,
+        0.375,
+        0.236,
+        5
+      ],
+      [
+        0.66,
+        0.375,
+        0.236,
+        -5
+      ]
+    ]
+  },
+  {
+    "id": "p2-lung-tua-lung",
+    "name": "Lưng tựa lưng",
+    "name_en": "Back to back",
+    "people": 2,
+    "framing": "half",
+    "tip": "Đứng xoay lưng tựa vào nhau, ngoái mặt nhìn camera cực ngầu.",
+    "tip_en": "Stand back to back and glance over your shoulders boldly at the camera.",
+    "heads": [
+      [
+        0.345,
+        0.265,
+        0.18,
+        -8
+      ],
+      [
+        0.655,
+        0.28,
+        0.178,
+        8
+      ]
+    ]
+  },
+  {
+    "id": "p2-tim-lon-tren-dau",
+    "name": "Tim lớn trên đầu",
+    "name_en": "Overhead heart",
+    "people": 2,
+    "framing": "half",
+    "tip": "Mỗi người vòng một tay lên cao tạo trái tim lớn trên đầu.",
+    "tip_en": "Each raise one outer arm high overhead to form a giant heart together.",
+    "heads": [
+      [
+        0.345,
+        0.34,
+        0.178,
+        6
+      ],
+      [
+        0.655,
+        0.345,
+        0.176,
+        -6
+      ]
+    ]
+  },
+  {
+    "id": "p2-chi-tay-ban-than",
+    "name": "Chỉ tay giới thiệu",
+    "name_en": "Bestie spotlight",
+    "people": 2,
+    "framing": "half",
+    "tip": "Một người chỉ tay sang bạn, người kia giơ chữ V thật tự tin.",
+    "tip_en": "One points proudly at the other, who flashes a confident V sign.",
+    "heads": [
+      [
+        0.305,
+        0.28,
+        0.18,
+        8
+      ],
+      [
+        0.695,
+        0.27,
+        0.18,
+        -6
+      ]
+    ]
+  },
+  {
+    "id": "p3-chum-dau-tam-giac",
+    "name": "Chụm đầu tam giác",
+    "name_en": "Triangle huddle",
+    "people": 3,
+    "framing": "close",
+    "tip": "Hai bạn đứng trước, một bạn ló đầu ở giữa tạo hình tam giác.",
+    "tip_en": "Two stand in front while the third peeks between you to form a cozy triangle.",
+    "heads": [
+      [
+        0.5,
+        0.265,
+        0.222,
+        0
+      ],
+      [
+        0.275,
+        0.48,
+        0.226,
+        10
+      ],
+      [
+        0.725,
+        0.48,
+        0.226,
+        -10
+      ]
+    ]
+  },
+  {
+    "id": "p3-cung-chi-vao-giua",
+    "name": "Cùng chỉ vào giữa",
+    "name_en": "Center star",
+    "people": 3,
+    "framing": "close",
+    "tip": "Hai bên cùng chỉ vào người giữa, ở giữa giơ chữ V tỏa sáng.",
+    "tip_en": "Both sides point toward the friend in the middle as they flash a V sign.",
+    "heads": [
+      [
+        0.205,
+        0.415,
+        0.22,
+        9
+      ],
+      [
+        0.795,
+        0.415,
+        0.22,
+        -9
+      ],
+      [
+        0.5,
+        0.365,
+        0.222,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p3-bac-thang-cao-thap",
+    "name": "Xếp bậc thang",
+    "name_en": "Stair-step trio",
+    "people": 3,
+    "framing": "close",
+    "tip": "Xếp cao thấp từ trái sang phải, cùng nghiêng đầu một hướng.",
+    "tip_en": "Line up tall to low from left to right and tilt your heads the same way.",
+    "heads": [
+      [
+        0.245,
+        0.275,
+        0.22,
+        9
+      ],
+      [
+        0.5,
+        0.415,
+        0.222,
+        9
+      ],
+      [
+        0.755,
+        0.555,
+        0.224,
+        9
+      ]
+    ]
+  },
+  {
+    "id": "p3-ba-tim-ngon-tay",
+    "name": "Bộ ba bắn tim",
+    "name_en": "Trio finger heart",
+    "people": 3,
+    "framing": "close",
+    "tip": "Đứng sát vai nhau, cả ba cùng bắn tim ngón tay về ống kính.",
+    "tip_en": "Stand shoulder to shoulder and flash finger hearts together toward the lens.",
+    "heads": [
+      [
+        0.21,
+        0.395,
+        0.22,
+        6
+      ],
+      [
+        0.79,
+        0.395,
+        0.22,
+        -6
+      ],
+      [
+        0.5,
+        0.345,
+        0.222,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p3-om-vai-nhom",
+    "name": "Khoác vai bộ ba",
+    "name_en": "Trio shoulder hug",
+    "people": 3,
+    "framing": "half",
+    "tip": "Người giữa khoác vai hai bên, cả ba đứng sát cười rạng rỡ.",
+    "tip_en": "The person in the center drapes arms around both friends with big smiles.",
+    "heads": [
+      [
+        0.24,
+        0.325,
+        0.16,
+        7
+      ],
+      [
+        0.76,
+        0.325,
+        0.16,
+        -7
+      ],
+      [
+        0.5,
+        0.27,
+        0.166,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p3-bo-ba-ngau",
+    "name": "Bộ ba siêu ngầu",
+    "name_en": "Cool squad trio",
+    "people": 3,
+    "framing": "half",
+    "tip": "Ở giữa khoanh tay ngầu, hai bên nghiêng người giơ tay chữ V.",
+    "tip_en": "Center crosses arms coolly while both sides lean in with V signs.",
+    "heads": [
+      [
+        0.22,
+        0.315,
+        0.16,
+        -8
+      ],
+      [
+        0.78,
+        0.315,
+        0.16,
+        8
+      ],
+      [
+        0.5,
+        0.275,
+        0.168,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p4-hai-hang-chum-dau",
+    "name": "Hai hàng chụm đầu",
+    "name_en": "Two-row huddle",
+    "people": 4,
+    "framing": "close",
+    "tip": "Hai người trước, hai người ló mặt sau, chụm sát vào giữa.",
+    "tip_en": "Two in front and two peeking behind, leaning heads inward toward the center.",
+    "heads": [
+      [
+        0.35,
+        0.265,
+        0.22,
+        8
+      ],
+      [
+        0.65,
+        0.265,
+        0.22,
+        -8
+      ],
+      [
+        0.275,
+        0.54,
+        0.224,
+        7
+      ],
+      [
+        0.725,
+        0.54,
+        0.224,
+        -7
+      ]
+    ]
+  },
+  {
+    "id": "p4-bon-chu-v-vui",
+    "name": "Bốn chữ V rạng rỡ",
+    "name_en": "Four bright Vs",
+    "people": 4,
+    "framing": "close",
+    "tip": "Xếp hai tầng sole nhau, cả bốn cùng giơ chữ V ngang má.",
+    "tip_en": "Stagger into two rows so every face shows clearly and hold V signs by your cheeks.",
+    "heads": [
+      [
+        0.37,
+        0.26,
+        0.22,
+        5
+      ],
+      [
+        0.655,
+        0.285,
+        0.22,
+        -6
+      ],
+      [
+        0.235,
+        0.555,
+        0.222,
+        8
+      ],
+      [
+        0.765,
+        0.555,
+        0.222,
+        -8
+      ]
+    ]
+  },
+  {
+    "id": "p4-bon-goc-lo-mat",
+    "name": "Ló mặt bốn phía",
+    "name_en": "Four-corner peek",
+    "people": 4,
+    "framing": "close",
+    "tip": "Cả bốn nghiêng đầu chụm vào giữa khung, tay áp nhẹ lên má.",
+    "tip_en": "Lean in from all four corners toward the center with hands resting on your cheeks.",
+    "heads": [
+      [
+        0.32,
+        0.275,
+        0.22,
+        15
+      ],
+      [
+        0.68,
+        0.275,
+        0.22,
+        -15
+      ],
+      [
+        0.285,
+        0.565,
+        0.222,
+        11
+      ],
+      [
+        0.715,
+        0.565,
+        0.222,
+        -11
+      ]
+    ]
+  },
+  {
+    "id": "p4-doi-hinh-chu-v",
+    "name": "Đội hình chữ V",
+    "name_en": "V-line squad",
+    "people": 4,
+    "framing": "half",
+    "tip": "Hai người giữa đứng gần, hai bên nghiêng vào giơ tay vẫy.",
+    "tip_en": "Two stand close in the center while the outer two lean inward and wave.",
+    "heads": [
+      [
+        0.155,
+        0.365,
+        0.145,
+        8
+      ],
+      [
+        0.845,
+        0.365,
+        0.145,
+        -8
+      ],
+      [
+        0.385,
+        0.305,
+        0.148,
+        4
+      ],
+      [
+        0.615,
+        0.305,
+        0.148,
+        -4
+      ]
+    ]
+  },
+  {
+    "id": "p5-ngu-tuyet-chum-dau",
+    "name": "Năm người chụm đầu",
+    "name_en": "Five-head huddle",
+    "people": 5,
+    "framing": "close",
+    "tip": "Hai người sau ló mặt xen kẽ ba người trước, cười thật tươi.",
+    "tip_en": "Two in back peek between three in front—lean close and smile brightly.",
+    "heads": [
+      [
+        0.345,
+        0.255,
+        0.22,
+        5
+      ],
+      [
+        0.655,
+        0.255,
+        0.22,
+        -5
+      ],
+      [
+        0.185,
+        0.545,
+        0.22,
+        8
+      ],
+      [
+        0.815,
+        0.545,
+        0.22,
+        -8
+      ],
+      [
+        0.5,
+        0.565,
+        0.22,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p5-ngoi-sao-giua-nhom",
+    "name": "Tâm điểm nhóm 5",
+    "name_en": "Five-star center",
+    "people": 5,
+    "framing": "half",
+    "tip": "Bốn bạn xung quanh chỉ tay vào người giữa, ở giữa giơ chữ V.",
+    "tip_en": "Four friends surround and point to the person in the center throwing a V sign.",
+    "heads": [
+      [
+        0.315,
+        0.245,
+        0.138,
+        8
+      ],
+      [
+        0.685,
+        0.245,
+        0.138,
+        -8
+      ],
+      [
+        0.17,
+        0.49,
+        0.14,
+        9
+      ],
+      [
+        0.83,
+        0.49,
+        0.14,
+        -9
+      ],
+      [
+        0.5,
+        0.48,
+        0.145,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p6-hai-hang-sat-canh",
+    "name": "Sáu người hai hàng",
+    "name_en": "Six-pack two rows",
+    "people": 6,
+    "framing": "close",
+    "tip": "Xếp hai hàng ba người so le, chụm sát đầu cho vừa khung.",
+    "tip_en": "Form two staggered rows of three and lean close together to fit the frame.",
+    "heads": [
+      [
+        0.22,
+        0.255,
+        0.22,
+        6
+      ],
+      [
+        0.5,
+        0.235,
+        0.22,
+        0
+      ],
+      [
+        0.78,
+        0.255,
+        0.22,
+        -6
+      ],
+      [
+        0.18,
+        0.56,
+        0.22,
+        7
+      ],
+      [
+        0.82,
+        0.56,
+        0.22,
+        -7
+      ],
+      [
+        0.5,
+        0.575,
+        0.22,
+        0
+      ]
+    ]
+  },
+  {
+    "id": "p6-dai-gia-dinh-vui",
+    "name": "Đại gia đình vui vẻ",
+    "name_en": "Happy big crew",
+    "people": 6,
+    "framing": "half",
+    "tip": "Hàng sau đứng giơ tay chào, hàng trước ngồi thấp bắn tim.",
+    "tip_en": "Back row waves tall while the front row crouches low with finger hearts.",
+    "heads": [
+      [
+        0.24,
+        0.255,
+        0.128,
+        5
+      ],
+      [
+        0.5,
+        0.23,
+        0.128,
+        0
+      ],
+      [
+        0.76,
+        0.255,
+        0.128,
+        -5
+      ],
+      [
+        0.195,
+        0.52,
+        0.132,
+        6
+      ],
+      [
+        0.805,
+        0.52,
+        0.132,
+        -6
+      ],
+      [
+        0.5,
+        0.535,
+        0.134,
+        0
+      ]
+    ]
+  }
+]

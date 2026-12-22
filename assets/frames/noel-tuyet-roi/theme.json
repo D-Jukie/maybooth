@@ -1,0 +1,68 @@
+{
+  "id": "noel-tuyet-roi",
+  "name": "Tuyết Rơi Đêm",
+  "name_en": "Snowy night",
+  "category": "noel",
+  "background": {
+    "type": "gradient",
+    "from": "#1c3154",
+    "to": "#0e1b33",
+    "angle": 170
+  },
+  "slot": {
+    "radius": 0.02,
+    "border_width": 0.006,
+    "border_color": "#cce5ff",
+    "shadow": 0.28
+  },
+  "decorations": [
+    {
+      "svg": "snowflake.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.24,
+      "dx": 0.1,
+      "dy": 0.07,
+      "rotation": 15,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "snowflake.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.17,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "snowflake.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.15,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 30,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "ice-star.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.1,
+      "dy": -0.072,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Mùa Đông Dịu Dàng",
+    "color": "#e6f3ff",
+    "font": "script",
+    "date": true
+  }
+}

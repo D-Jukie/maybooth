@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 100">
+<defs>
+      <linearGradient id="sgFrame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2e2d35"/><stop offset="100%" stop-color="#111115"/></linearGradient>
+      <linearGradient id="sgLens" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#383947" stop-opacity="0.92"/><stop offset="100%" stop-color="#14141a" stop-opacity="0.96"/></linearGradient>
+    </defs>
+    <!-- outer classic wayfarer frame -->
+    <path d="M14 22c0-6 5-10 12-10h98c6 0 10 4 12 10h8c2-6 6-10 12-10h98c7 0 12 4 12 10l-8 46c-4 18-18 26-44 26-28 0-46-12-52-34-4-12-10-16-22-16s-18 4-22 16c-6 22-24 34-52 34-26 0-40-8-44-26Z" fill="url(#sgFrame)" stroke="#4c4b57" stroke-width="2"/>
+    <!-- left lens -->
+    <path d="M26 24h92l-6 40c-3 13-14 20-38 20-22 0-36-9-40-24Z" fill="url(#sgLens)"/>
+    <!-- right lens -->
+    <path d="M162 24h92l-8 36c-4 15-18 24-40 24-24 0-35-7-38-20Z" fill="url(#sgLens)"/>
+    <!-- studio reflections -->
+    <path d="M40 30l24 46M56 30l18 36M176 30l24 46M192 30l18 36" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.22"/>
+    <!-- metallic corner rivets -->
+    <circle cx="24" cy="20" r="2.6" fill="#e8d4a2"/><circle cx="256" cy="20" r="2.6" fill="#e8d4a2"/>
+</svg>

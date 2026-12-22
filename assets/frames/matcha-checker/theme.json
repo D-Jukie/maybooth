@@ -1,0 +1,58 @@
+{
+  "id": "matcha-checker",
+  "name": "Ca-rô Matcha",
+  "name_en": "Matcha check",
+  "category": "basic",
+  "background": {
+    "type": "tile",
+    "svg": "matcha-tile.svg",
+    "size": 0.16,
+    "color": "#edf3e6"
+  },
+  "slot": {
+    "radius": 0.02,
+    "border_width": 0.008,
+    "border_color": "#ffffff",
+    "shadow": 0.2
+  },
+  "decorations": [
+    {
+      "svg": "tea-leaf.svg",
+      "anchor": "slot-top-left",
+      "slots": "odd",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -15,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "tea-leaf.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "even",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 165,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "ribbon-tag.svg",
+      "anchor": "canvas-bottom-left",
+      "size": 0.14,
+      "dx": 0.11,
+      "dy": -0.072,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Nhật Ký Matcha",
+    "color": "#2e4a31",
+    "font": "display",
+    "date": true
+  }
+}

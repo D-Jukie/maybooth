@@ -1,0 +1,310 @@
+import { EditorScreen } from "screens/editor.slint";
+import { Header } from "components/header.slint";
+import { PoseCard } from "components/pose-card.slint";
+import { BoothScreen } from "screens/booth.slint";
+import { LibraryScreen, DeletePhotoDialog } from "screens/library.slint";
+import { SettingsScreen, ResetSettingsDialog } from "screens/settings.slint";
+import { Booth, Config, Screen, CameraState } from "bridge.slint";
+import { Theme } from "tokens.slint";
+import { Label } from "components/controls.slint";
+import { ExitDialog, LoadingOverlay } from "components/overlays.slint";
+import "../../assets/fonts/BeVietnamPro-Regular.ttf";
+import "../../assets/fonts/BeVietnamPro-Medium.ttf";
+import "../../assets/fonts/BeVietnamPro-SemiBold.ttf";
+import "../../assets/fonts/BeVietnamPro-Bold.ttf";
+import "../../assets/fonts/YesevaOne-Regular.ttf";
+export * from "bridge.slint";
+
+// Stack notifications and pose instructions above the image. Only the pose arrows take input.
+component StageOverlay inherits Rectangle {
+    in property <bool> show-stats: Booth.show-stats;
+    private property <length> stats-width: clamp(self.width * 0.25, 192px, 222px);
+    private property <length> inset: Theme.s-4 + (root.show-stats ? stats-width + Theme.s-3 : 0px);
+    if root.show-stats: Rectangle {
+        x: Theme.s-4; y: Theme.s-4;
+        width: root.stats-width; height: 156px; background: Theme.scrim; border-radius: Theme.r-m;
+        VerticalLayout {
+            padding: Theme.s-4;
+            for line in [
+                { label: @tr("Tốc độ"), value: @tr("{} hình/giây", round(Booth.fps)) },
+                { label: @tr("Độ trễ"), value: @tr("{} ms", round(Booth.latency-ms)) },
+                { label: @tr("AI"), value: @tr("{} ms", round(Booth.ai-ms)) },
+                { label: @tr("Bộ nhớ"), value: @tr("{} MB", round(Booth.ram-mb)) },
+                { label: @tr("Khuôn mặt"), value: @tr("{}", Booth.face-count) }
+            ]: HorizontalLayout {
+                Label { text: line.label; color: Theme.text-2; }
+                Label { text: line.value; horizontal-alignment: right; font-weight: 600; }
+            }
+        }
+    }
+    toast := Rectangle {
+        visible: Booth.toast != "";
+        private property <length> slide: self.visible ? 0px : -Theme.s-3;
+        animate slide { duration: self.visible ? Theme.normal : 0ms; easing: ease-out; }
+        width: min(root.width - 2 * root.inset, max(240px, message.preferred-width + 2 * Theme.s-5));
+        height: clamp(message.preferred-height + 2 * Theme.s-3, 52px, 100px);
+        x: (root.width - self.width) / 2;
+        // Canvas shows a 38px progress badge at the same top margin.
+        y: Theme.s-4 + slide + (Booth.screen == Screen.editor && (Booth.composing || Booth.reprocessing)
+            ? 38px + Theme.s-4 : 0px);
+        background: Theme.surface-2; border-radius: Theme.r-m;
+        border-width: 1px; border-color: Booth.toast-error ? Theme.danger : Theme.success;
+        message := Label {
+            width: parent.width - 2 * Theme.s-4; height: parent.height - Theme.s-4;
+            text: Booth.toast; wrap: word-wrap;
+            horizontal-alignment: center; font-weight: 500;
+        }
+    }
+    if Booth.screen == Screen.booth && Booth.pose-on && Booth.pose.id != "" &&
+            (Booth.camera-state == CameraState.live || Booth.using-still): PoseCard {
+        width: min(460px, root.width - root.inset - Theme.s-4);
+        x: max(root.inset, (root.width - self.width) / 2);
+        y: Theme.s-4 + (toast.visible ? toast.height + Theme.s-2 : 0px);
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Mây Booth";
+    icon: @image-url("../../assets/brand/app-icon.svg");
+    min-width: 1100px; min-height: 700px;
+    preferred-width: 1280px; preferred-height: 800px;
+    background: Theme.bg;
+    default-font-family: Theme.font;
+    default-font-size: Theme.t-s;
+    private property <Screen> active-screen: Booth.screen;
+    private property <bool> in-booth: Booth.screen == Screen.booth;
+    private property <bool> editing: Booth.screen == Screen.editor;
+    private property <bool> in-library: Booth.screen == Screen.library;
+    private property <bool> in-settings: Booth.screen == Screen.settings;
+    private property <bool> confirming-reset;
+    private property <bool> photo-open: Booth.photo-open;
+    private property <int> delete-uid: -1;
+    private property <string> delete-name;
+    private property <int> delete-count;
+    private property <bool> confirming-delete: in-library && (delete-uid >= 0 || delete-count > 0);
+    private property <bool> showing-loading: Booth.loading;
+    private property <bool> loading: Booth.loading;
+    private property <bool> asking-exit: Booth.exit-asking;
+    private property <string> recording: Config.recording;
+    private property <int> tab;
+    private property <int> edit-tab;
+
+    function clear-delete() {
+        root.delete-uid = -1;
+        root.delete-name = "";
+        root.delete-count = 0;
+    }
+
+    function clear-recording() {
+        Config.recording = "";
+        Config.shortcut-error = "";
+    }
+
+    function run-shortcut(action: string) -> bool {
+        if (action == "settings" && (root.in-booth || root.editing)) {
+            if (!Booth.capturing) { Config.open-settings(); }
+            return true;
+        }
+        if (action == "stats") {
+            Booth.show-stats = !Booth.show-stats;
+            return true;
+        }
+        if (action == "capture" && root.in-booth) {
+            if (!Booth.capturing && (Booth.camera-state == CameraState.live || Booth.using-still)) {
+                Booth.start-capture();
+            }
+            return true;
+        }
+        if (action == "mirror" && root.in-booth) {
+            Booth.toggle-mirror();
+            return true;
+        }
+        if (action == "save" && root.editing) {
+            if (!Booth.saving && !Booth.composing && !Booth.reprocessing) { Booth.save(); }
+            return true;
+        }
+        if (action == "delete-sticker" && root.editing && Booth.selected-sticker >= 0) {
+            Booth.remove-sticker(Booth.selected-sticker);
+            Booth.selected-sticker = -1;
+            return true;
+        }
+        if (action == "delete-photo" && root.in-library) {
+            if (Booth.photo-selecting) {
+                if (!Booth.photo-deleting && Booth.photo-selected > 0) { root.delete-count = Booth.photo-selected; }
+                return true;
+            }
+            if (Booth.photo-open && Booth.photo-count > 0) {
+                root.delete-uid = Booth.photo.uid;
+                root.delete-name = Booth.photo.name;
+                return true;
+            }
+        }
+        if (action == "select-all" && root.in-library && !Booth.photo-open) {
+            if (Booth.photo-count > 0 && !Booth.photo-deleting) {
+                if (!Booth.photo-selecting) { Booth.set-photo-selecting(true); }
+                if (Booth.photo-selected < Booth.photo-count) { Booth.select-all-photos(); }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    changed active-screen => {
+        if (!root.in-library) { root.clear-delete(); }
+        if (!root.in-settings) {
+            root.confirming-reset = false;
+            root.clear-recording();
+        }
+        if (!root.asking-exit) { keys.focus(); }
+    }
+    changed recording => { if (self.recording != "") { keys.focus(); } }
+    changed photo-open => {
+        if (root.in-library && !root.confirming-delete && !root.asking-exit) { keys.focus(); }
+    }
+    changed confirming-delete => { if (!self.confirming-delete && !root.asking-exit) { keys.focus(); } }
+    changed loading => {
+        if (self.loading) { root.showing-loading = true; root.clear-recording(); }
+    }
+    changed asking-exit => {
+        if (self.asking-exit) { root.clear-recording(); }
+        else if (!root.confirming-delete && !root.confirming-reset) { keys.focus(); }
+    }
+    Timer {
+        interval: 250ms;
+        running: root.showing-loading && !root.loading;
+        triggered => { root.showing-loading = false; }
+    }
+    forward-focus: keys;
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        capture-key-pressed(e) => {
+            if (root.showing-loading || Booth.loading) { return accept; }
+            if (root.asking-exit) {
+                if (Booth.exit-saving) { return accept; }
+                if (e.text == Key.Escape) { Booth.cancel-exit(); return accept; }
+                return reject;
+            }
+            if (Config.recording != "") {
+                if (e.text == Key.Escape) { root.clear-recording(); }
+                else { Config.assign-shortcut(e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift); }
+                return accept;
+            }
+            if (root.confirming-reset || root.confirming-delete) {
+                if (e.text == Key.Escape) {
+                    root.confirming-reset = false;
+                    root.clear-delete();
+                    keys.focus();
+                    return accept;
+                }
+                return reject;
+            }
+            if (e.text == Key.Escape) {
+                if (root.in-settings) {
+                    Config.close-settings();
+                } else if (root.in-library) {
+                    if (Booth.photo-open) { Booth.close-photo(); }
+                    else if (Booth.photo-selecting) { Booth.set-photo-selecting(false); }
+                    else { Booth.close-library(); }
+                } else if (Booth.capturing) {
+                    Booth.cancel-capture();
+                } else if (root.editing) {
+                    Booth.selected-sticker = -1;
+                }
+                keys.focus();
+                return accept;
+            }
+            if (root.in-library && Booth.photo-open && !e.modifiers.control && !e.modifiers.alt) {
+                if (e.text == Key.LeftArrow) {
+                    if (Booth.photo-count > 1) { Booth.previous-photo(); }
+                    return accept;
+                }
+                if (e.text == Key.RightArrow) {
+                    if (Booth.photo-count > 1) { Booth.next-photo(); }
+                    return accept;
+                }
+            }
+            let action = Config.find-shortcut(Booth.screen, e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, true);
+            return root.run-shortcut(action) ? accept : reject;
+        }
+        key-pressed(e) => {
+            if (root.asking-exit || root.confirming-reset || root.confirming-delete) { return reject; }
+            let action = Config.find-shortcut(Booth.screen, e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, false);
+            if (root.run-shortcut(action)) { return accept; }
+            if (e.modifiers.control || e.modifiers.alt) { return reject; }
+            if (root.in-booth) {
+                if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4" || e.text == "5" || e.text == "6") {
+                    root.tab = e.text.to-float() - 1;
+                    return accept;
+                }
+            } else if (root.editing) {
+                if (e.text == "1" || e.text == "2" || e.text == "3" || e.text == "4") {
+                    root.edit-tab = e.text.to-float() - 1;
+                    return accept;
+                }
+            }
+            return reject;
+        }
+        bar := Header {
+            y: 0; height: root.width >= 1500px ? 52px : 48px;
+        }
+        Rectangle {
+            y: bar.height; height: parent.height - self.y;
+            if root.in-booth: BoothScreen {
+                tab <=> root.tab;
+                StageOverlay {}
+            }
+            if root.editing: EditorScreen {
+                tab <=> root.edit-tab;
+                StageOverlay {}
+            }
+            if root.in-library: LibraryScreen {
+                confirming-delete: root.confirming-delete;
+                request-delete-selected => { root.delete-count = Booth.photo-selected; }
+                request-delete(uid, name) => {
+                    root.delete-uid = uid;
+                    root.delete-name = name;
+                }
+                StageOverlay {}
+            }
+            if root.in-settings: SettingsScreen {
+                confirming: root.confirming-reset;
+                request-reset => { root.confirming-reset = true; }
+                StageOverlay { show-stats: false; }
+            }
+        }
+        if Config.recording != "": TouchArea {
+            enabled: !root.asking-exit && !root.showing-loading;
+            clicked => { root.clear-recording(); }
+            scroll-event(e) => { root.clear-recording(); return reject; }
+        }
+        if root.confirming-delete: DeletePhotoDialog {
+            item-name: root.delete-name;
+            count: root.delete-count;
+            foreground: !root.asking-exit && !root.showing-loading;
+            cancel => { root.clear-delete(); }
+            confirm => {
+                let uid = root.delete-uid;
+                let batch = root.delete-count > 0;
+                root.clear-delete();
+                if (batch) {
+                    if (!Booth.photo-deleting && Booth.photo-selected > 0) { Booth.delete-selected-photos(); }
+                } else {
+                    Booth.delete-photo(uid);
+                }
+            }
+        }
+        if root.confirming-reset: ResetSettingsDialog {
+            foreground: !root.asking-exit && !root.showing-loading;
+            cancel => { root.confirming-reset = false; keys.focus(); }
+            confirm => {
+                root.confirming-reset = false;
+                keys.focus();
+                Config.reset-all();
+            }
+        }
+        if root.asking-exit: ExitDialog {
+            foreground: !root.showing-loading;
+        }
+        if root.showing-loading: LoadingOverlay { }
+    }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 140">
+<defs>
+        <linearGradient id="cn" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f7c87d"/><stop offset="100%" stop-color="#c98636"/></linearGradient>
+        <radialGradient id="ic" cx="38%" cy="32%" r="65%"><stop offset="0%" stop-color="#ffdce6"/><stop offset="100%" stop-color="#f27a9b"/></radialGradient>
+      </defs>
+      <g fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round">
+        <polygon points="30,66 80,66 55,128"/><circle cx="55" cy="48" r="28"/><circle cx="55" cy="24" r="14"/>
+      </g>
+      <polygon points="30,66 80,66 55,128" fill="url(#cn)"/>
+      <path d="M38 78l24 24M44 96l16 16M72 78l-24 24" stroke="#a66820" stroke-width="2" opacity="0.5"/>
+      <circle cx="55" cy="48" r="28" fill="url(#ic)"/>
+      <circle cx="55" cy="24" r="14" fill="#fff7d6"/>
+      <circle cx="42" cy="42" r="3" fill="#ffe066"/><circle cx="66" cy="48" r="3" fill="#70c4ff"/><circle cx="52" cy="58" r="3" fill="#7be0a8"/>
+</svg>

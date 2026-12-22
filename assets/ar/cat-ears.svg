@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 140">
+<defs>
+      <linearGradient id="ceOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a333d"/><stop offset="100%" stop-color="#1b171d"/></linearGradient>
+      <linearGradient id="ceIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffc2d4"/><stop offset="100%" stop-color="#f27a9b"/></linearGradient>
+    </defs>
+    <!-- headband arc -->
+    <path d="M44 128c26-26 60-38 96-38s70 12 96 38" fill="none" stroke="#29232b" stroke-width="10" stroke-linecap="round"/>
+    <!-- left ear -->
+    <path d="M44 114C34 72 34 30 48 16c18 6 46 34 62 72-24 6-46 16-66 26Z" fill="url(#ceOut)" stroke="#524857" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M52 100c-6-28-6-52 2-64 12 6 30 24 42 50-16 4-30 8-44 14Z" fill="url(#ceIn)"/>
+    <!-- right ear -->
+    <path d="M236 114c10-42 10-84-4-98-18 6-46 34-62 72 24 6 46 16 66 26Z" fill="url(#ceOut)" stroke="#524857" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M228 100c6-28 6-52-2-64-12 6-30 24-42 50 16 4 30 8 44 14Z" fill="url(#ceIn)"/>
+    <!-- little pink bow on right ear -->
+    <g transform="translate(182,84) rotate(14)">
+      <path d="M0 0c-14-12-26-4-22 8 3 9 14 7 22 0 8 7 19 9 22 0 4-12-8-20-22-8Z" fill="#ff759c" stroke="#ffffff" stroke-width="1.8"/>
+      <circle cx="0" cy="4" r="5" fill="#ffd166"/>
+    </g>
+</svg>

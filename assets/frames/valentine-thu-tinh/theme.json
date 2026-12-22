@@ -1,0 +1,58 @@
+{
+  "id": "valentine-thu-tinh",
+  "name": "Thư Tình Ngọt Ngào",
+  "name_en": "Love letter",
+  "category": "valentine",
+  "background": {
+    "type": "gradient",
+    "from": "#fcf5eb",
+    "to": "#f2e2ce",
+    "angle": 160
+  },
+  "slot": {
+    "radius": 0.015,
+    "border_width": 0.006,
+    "border_color": "#d94c67",
+    "shadow": 0.18
+  },
+  "decorations": [
+    {
+      "svg": "love-letter.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.11,
+      "dy": -0.072,
+      "rotation": 8,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "wax-heart.svg",
+      "anchor": "slot-top-left",
+      "slots": "odd",
+      "size": 0.15,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "wax-heart.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "even",
+      "size": 0.15,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 10,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Gửi Người Thương",
+    "color": "#8f243a",
+    "font": "display",
+    "date": true
+  }
+}

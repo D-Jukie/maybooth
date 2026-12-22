@@ -1,0 +1,140 @@
+import { ListView } from "std-widgets.slint";
+import { Booth, CategoryInfo } from "../bridge.slint";
+import { Theme } from "../tokens.slint";
+import { Label, Hit, Action, Icon } from "controls.slint";
+
+export enum Collection { filters, frames, stickers, ar, poses }
+
+component Categories inherits Rectangle {
+    in property <[CategoryInfo]> items;
+    in property <string> selected;
+    callback choose(string);
+    height: 38px;
+    private property <int> start;
+    private property <int> page-size: min(3, self.items.length);
+    private property <int> last: max(0, self.items.length - page-size);
+    HorizontalLayout {
+        spacing: Theme.s-1;
+        if root.last > 0: Action {
+            width: 36px; quiet: true;
+            icon: @image-url("../../../assets/icons/chevron-left.svg"); description: @tr("Danh mục trước");
+            clicked => { root.start = root.start == 0 ? root.last : max(0, root.start - root.page-size); }
+        }
+        for i in root.page-size: Action {
+            private property <int> idx: min(root.last, root.start) + i;
+            label: root.items[idx].name; active: root.items[idx].id == root.selected;
+            horizontal-stretch: 1;
+            type-size: root.width < 320px ? Theme.t-xs : Theme.t-s;
+            clicked => { root.choose(root.items[idx].id); }
+        }
+        if root.last > 0: Action {
+            width: 36px; quiet: true;
+            icon: @image-url("../../../assets/icons/chevron-right.svg"); description: @tr("Danh mục tiếp theo");
+            clicked => { root.start = root.start == root.last ? 0 : min(root.last, root.start + root.page-size); }
+        }
+    }
+}
+
+component Tile inherits Rectangle {
+    in property <string> title;
+    in property <image> photo;
+    in property <bool> selected;
+    in property <bool> fill;
+    in property <bool> compact;
+    in property <bool> multiline;
+    private property <length> caption-height: multiline ? 40px : 22px;
+    callback clicked();
+    border-radius: Theme.r-m;
+    border-width: 2px;
+    border-color: selected ? Theme.accent : hit.hovered ? Theme.line-strong : transparent;
+    animate border-color { duration: Theme.fast; }
+    Rectangle {
+        y: 4px; width: root.width - 8px;
+        height: root.height - (root.compact ? 8px : root.caption-height + 9px);
+        border-radius: Theme.r-s;
+        background: hit.hovered ? Theme.surface-hover : Theme.surface-2;
+        clip: root.fill;
+        if root.photo.width > 0: Image {
+            source: root.photo;
+            width: parent.width - (root.fill ? 0px : 12px);
+            height: parent.height - (root.fill ? 0px : 12px);
+            image-fit: root.fill ? cover : contain;
+        }
+        if root.photo.width == 0: Icon {
+            source: @image-url("../../../assets/icons/close.svg");
+            colorize: Theme.text-2;
+        }
+    }
+    if !compact: Label {
+        y: parent.height - root.caption-height - 4px; height: root.caption-height;
+        width: parent.width - 6px; wrap: root.multiline ? word-wrap : no-wrap;
+        text: root.title; horizontal-alignment: center;
+        color: root.selected ? Theme.accent : Theme.text;
+        font-weight: root.selected ? 600 : 400;
+    }
+    hit := Hit { label: root.title; clicked => { root.clicked(); } }
+}
+
+export component Gallery inherits Rectangle {
+    in property <Collection> kind;
+    private property <bool> filters: kind == Collection.filters;
+    private property <bool> frames: kind == Collection.frames;
+    private property <bool> stickers: kind == Collection.stickers;
+    private property <bool> poses: kind == Collection.poses;
+    private property <bool> categories: filters || frames || stickers;
+    private property <int> count: filters ? Booth.filters.length : frames ? Booth.frames.length :
+        stickers ? Booth.stickers.length : poses ? Booth.poses.length : Booth.ar-items.length;
+    private property <int> columns: stickers ? 4 : poses ? 2 : 3;
+    private property <length> cell: (grid.width - 8px) / columns;
+    private property <length> row-height: frames ? cell * 1.29 + 28px : cell + (stickers ? 0px : poses ? 42px : 24px);
+    private property <string> category: filters ? Booth.filter-category : frames ? Booth.frame-category : Booth.sticker-category;
+    changed category => { grid.content-y = 0px; }
+
+    if categories: Categories {
+        y: 0; width: parent.width - 2 * Theme.s-3;
+        items: root.filters ? Booth.filter-categories : root.frames ? Booth.frame-categories : Booth.sticker-categories;
+        selected: root.category;
+        choose(id) => {
+            if (root.filters) { Booth.select-filter-category(id); }
+            else if (root.frames) { Booth.select-frame-category(id); }
+            else { Booth.select-sticker-category(id); }
+        }
+    }
+    grid := ListView {
+        x: Theme.s-3; width: root.width - 2 * Theme.s-3;
+        y: root.categories ? 54px : 0px;
+        height: root.height - self.y;
+        horizontal-scrollbar-policy: always-off;
+        for row in ceil(root.count / root.columns): Rectangle {
+            height: root.row-height;
+            width: grid.width - 8px;
+            for col in root.columns: Rectangle {
+                private property <int> idx: row * root.columns + col;
+                x: col * root.cell; width: root.cell;
+                if idx < root.count: Tile {
+                    width: root.cell - 4px; height: root.row-height - 4px;
+                    fill: root.filters; compact: root.stickers; multiline: root.poses;
+                    title: root.filters ? Booth.filters[idx].name : root.frames ? Booth.frames[idx].name :
+                        root.stickers ? Booth.stickers[idx].name : root.poses ? Booth.poses[idx].name : Booth.ar-items[idx].name;
+                    photo: root.filters ? Booth.filters[idx].thumb : root.frames ? Booth.frames[idx].thumb :
+                        root.stickers ? Booth.stickers[idx].thumb : root.poses ? Booth.poses[idx].thumb : Booth.ar-items[idx].thumb;
+                    selected: root.filters ? Booth.filters[idx].id == Booth.filter-id :
+                        root.frames ? Booth.frames[idx].id == Booth.frame-id :
+                        root.poses ? Booth.poses[idx].id == Booth.pose.id :
+                        !root.stickers && Booth.ar-items[idx].id == Booth.ar-id;
+                    clicked => {
+                        if (root.filters) { Booth.select-filter(Booth.filters[idx].id); }
+                        else if (root.frames) { Booth.select-frame(Booth.frames[idx].id); }
+                        else if (root.stickers) { Booth.add-sticker(Booth.stickers[idx].id); }
+                        else if (root.poses) { Booth.select-pose(Booth.poses[idx].id); }
+                        else { Booth.select-ar(Booth.ar-items[idx].id); }
+                    }
+                }
+            }
+        }
+    }
+    if count == 0: Label {
+        text: @tr("Chưa có mẫu trong mục này"); color: Theme.text-2;
+        horizontal-alignment: center;
+    }
+}

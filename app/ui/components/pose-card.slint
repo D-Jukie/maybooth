@@ -1,0 +1,49 @@
+import { Booth } from "../bridge.slint";
+import { Theme } from "../tokens.slint";
+import { Label, Action } from "controls.slint";
+
+export component PoseCard inherits Rectangle {
+    private property <bool> matched: Booth.pose-match >= 0.8;
+    height: card.height + (prompt.visible ? Theme.s-2 + prompt.height : 0px);
+    card := Rectangle {
+        y: 0; height: max(68px, details.preferred-height + 2 * Theme.s-2);
+        background: Theme.surface.with-alpha(0.94); border-radius: Theme.r-m;
+        border-color: root.matched ? Theme.success : Theme.line-strong; border-width: 1px;
+        Action {
+            x: Theme.s-2; width: 36px; height: 40px; quiet: true;
+            description: @tr("Dáng trước"); icon: @image-url("../../../assets/icons/chevron-left.svg");
+            clicked => { Booth.previous-pose(); }
+        }
+        Image {
+            x: 48px; width: 48px; height: 48px;
+            source: Booth.pose.thumb; image-fit: contain;
+        }
+        details := VerticalLayout {
+            x: 108px; width: parent.width - self.x - 52px;
+            height: self.preferred-height; spacing: Theme.s-1;
+            Label {
+                text: Booth.pose.name; font-size: Theme.t-m; font-weight: 600;
+                color: root.matched ? Theme.success : Theme.text; wrap: word-wrap;
+            }
+            if Booth.pose.tip != "": Label {
+                text: Booth.pose.tip; color: Theme.text-2; wrap: word-wrap;
+            }
+        }
+        Action {
+            x: parent.width - self.width - Theme.s-2; width: 36px; height: 40px; quiet: true;
+            description: @tr("Dáng tiếp theo"); icon: @image-url("../../../assets/icons/chevron-right.svg");
+            clicked => { Booth.next-pose(); }
+        }
+    }
+    prompt := Rectangle {
+        visible: Booth.pose-hint != "";
+        y: card.height + Theme.s-2; height: max(36px, hint.preferred-height + Theme.s-4);
+        width: min(root.width, hint.preferred-width + Theme.s-6);
+        background: Theme.surface.with-alpha(0.94); border-radius: Theme.r-pill;
+        hint := Label {
+            width: parent.width - Theme.s-5; horizontal-alignment: center;
+            text: Booth.pose-hint; color: root.matched ? Theme.success : Theme.accent-2;
+            font-weight: 600; wrap: word-wrap;
+        }
+    }
+}

@@ -1,0 +1,212 @@
+[
+  {
+    "id": "cat-ears",
+    "name": "Tai mèo hồng",
+    "name_en": "Pink cat ears",
+    "parts": [
+      {
+        "svg": "cat-ears.svg",
+        "anchor": "head-top",
+        "width": 1.24,
+        "dx": 0,
+        "dy": -0.14
+      }
+    ]
+  },
+  {
+    "id": "bunny-ears",
+    "name": "Tai thỏ dài",
+    "name_en": "Bunny ears",
+    "parts": [
+      {
+        "svg": "bunny-ears.svg",
+        "anchor": "head-top",
+        "width": 1.22,
+        "dx": 0,
+        "dy": -0.32
+      }
+    ]
+  },
+  {
+    "id": "bear-ears",
+    "name": "Tai gấu bông",
+    "name_en": "Bear ears",
+    "parts": [
+      {
+        "svg": "bear-ears.svg",
+        "anchor": "head-top",
+        "width": 1.26,
+        "dx": 0,
+        "dy": -0.1
+      }
+    ]
+  },
+  {
+    "id": "heart-glasses",
+    "name": "Kính trái tim",
+    "name_en": "Heart glasses",
+    "parts": [
+      {
+        "svg": "heart-glasses.svg",
+        "anchor": "eyes",
+        "width": 1.04,
+        "dx": 0,
+        "dy": 0.02
+      }
+    ]
+  },
+  {
+    "id": "sunglasses",
+    "name": "Kính râm ngầu",
+    "name_en": "Sunglasses",
+    "parts": [
+      {
+        "svg": "sunglasses.svg",
+        "anchor": "eyes",
+        "width": 1.06,
+        "dx": 0,
+        "dy": 0.01
+      }
+    ]
+  },
+  {
+    "id": "round-glasses",
+    "name": "Kính tròn cổ điển",
+    "name_en": "Round frames",
+    "parts": [
+      {
+        "svg": "round-glasses.svg",
+        "anchor": "eyes",
+        "width": 1.04,
+        "dx": 0,
+        "dy": -0.02
+      }
+    ]
+  },
+  {
+    "id": "princess-crown",
+    "name": "Vương miện công chúa",
+    "name_en": "Tiara",
+    "parts": [
+      {
+        "svg": "princess-crown.svg",
+        "anchor": "head-top",
+        "width": 0.88,
+        "dx": 0,
+        "dy": -0.2
+      }
+    ]
+  },
+  {
+    "id": "santa-hat",
+    "name": "Mũ Noel",
+    "name_en": "Santa hat",
+    "parts": [
+      {
+        "svg": "santa-hat.svg",
+        "anchor": "head-top",
+        "width": 1.38,
+        "dx": 0.08,
+        "dy": -0.2
+      }
+    ]
+  },
+  {
+    "id": "reindeer-antlers",
+    "name": "Sừng tuần lộc",
+    "name_en": "Antlers",
+    "parts": [
+      {
+        "svg": "reindeer-antlers.svg",
+        "anchor": "head-top",
+        "width": 1.44,
+        "dx": 0,
+        "dy": -0.26
+      },
+      {
+        "svg": "red-nose.svg",
+        "anchor": "nose",
+        "width": 0.22,
+        "dx": 0,
+        "dy": 0
+      }
+    ]
+  },
+  {
+    "id": "blossom-headband",
+    "name": "Băng đô hoa đào",
+    "name_en": "Flower band",
+    "parts": [
+      {
+        "svg": "blossom-headband.svg",
+        "anchor": "head-top",
+        "width": 1.24,
+        "dx": 0,
+        "dy": -0.06
+      }
+    ]
+  },
+  {
+    "id": "heart-blush",
+    "name": "Má hồng tim",
+    "name_en": "Heart blush",
+    "parts": [
+      {
+        "svg": "heart-blush-left.svg",
+        "anchor": "left-cheek",
+        "width": 0.28,
+        "dx": 0,
+        "dy": 0.02
+      },
+      {
+        "svg": "heart-blush-right.svg",
+        "anchor": "right-cheek",
+        "width": 0.28,
+        "dx": 0,
+        "dy": 0.02
+      }
+    ]
+  },
+  {
+    "id": "cat-whiskers",
+    "name": "Râu mèo cute",
+    "name_en": "Cat whiskers",
+    "parts": [
+      {
+        "svg": "cat-whiskers.svg",
+        "anchor": "nose",
+        "width": 0.96,
+        "dx": 0,
+        "dy": 0.04
+      }
+    ]
+  },
+  {
+    "id": "non-la",
+    "name": "Nón lá Việt Nam",
+    "name_en": "Nón lá",
+    "parts": [
+      {
+        "svg": "non-la.svg",
+        "anchor": "head-top",
+        "width": 1.78,
+        "dx": 0,
+        "dy": -0.14
+      }
+    ]
+  },
+  {
+    "id": "angel-halo",
+    "name": "Vòng thiên thần",
+    "name_en": "Angel halo",
+    "parts": [
+      {
+        "svg": "angel-halo.svg",
+        "anchor": "head-top",
+        "width": 0.94,
+        "dx": 0,
+        "dy": -0.32
+      }
+    ]
+  }
+]

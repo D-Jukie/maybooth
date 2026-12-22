@@ -1,0 +1,58 @@
+{
+  "id": "noel-ong-gia",
+  "name": "Quà Giáng Sinh",
+  "name_en": "Xmas gifts",
+  "category": "noel",
+  "background": {
+    "type": "gradient",
+    "from": "#bd1e2b",
+    "to": "#820f1a",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.02,
+    "border_width": 0.007,
+    "border_color": "#fff7e8",
+    "shadow": 0.25
+  },
+  "decorations": [
+    {
+      "svg": "candy-cane.svg",
+      "anchor": "slot-top-left",
+      "slots": "odd",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -15,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "gift-box.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "even",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 8,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "gingerbread.svg",
+      "anchor": "canvas-bottom-left",
+      "size": 0.14,
+      "dx": 0.11,
+      "dy": -0.072,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Merry Christmas",
+    "color": "#fff4de",
+    "font": "script",
+    "date": true
+  }
+}

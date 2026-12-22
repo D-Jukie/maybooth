@@ -1,0 +1,68 @@
+{
+  "id": "birthday-banh-kem",
+  "name": "Bánh Kem Sinh Nhật",
+  "name_en": "Birthday cake",
+  "category": "birthday",
+  "background": {
+    "type": "gradient",
+    "from": "#fff8ea",
+    "to": "#fce5c5",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.022,
+    "border_width": 0.007,
+    "border_color": "#ffffff",
+    "shadow": 0.18
+  },
+  "decorations": [
+    {
+      "svg": "balloons.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.25,
+      "dx": 0.1,
+      "dy": 0.075,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "cake.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.11,
+      "dy": -0.072,
+      "rotation": 5,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "confetti-corner.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "confetti-corner.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 180,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Chúc Mừng Sinh Nhật",
+    "color": "#c44560",
+    "font": "script",
+    "date": true
+  }
+}

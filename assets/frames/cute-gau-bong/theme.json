@@ -1,0 +1,58 @@
+{
+  "id": "cute-gau-bong",
+  "name": "Gấu Bông Sữa",
+  "name_en": "Latte teddy",
+  "category": "cute",
+  "background": {
+    "type": "tile",
+    "svg": "latte-dots.svg",
+    "size": 0.16,
+    "color": "#f5e8d8"
+  },
+  "slot": {
+    "radius": 0.026,
+    "border_width": 0.008,
+    "border_color": "#fffaf2",
+    "shadow": 0.18
+  },
+  "decorations": [
+    {
+      "svg": "plush-bear.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.095,
+      "dy": -0.072,
+      "rotation": 6,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "felt-bow.svg",
+      "anchor": "slot-top-left",
+      "slots": "odd",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -14,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "daisy.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "even",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 10,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Cưng Xỉu Luôn",
+    "color": "#6b4730",
+    "font": "script",
+    "date": true
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "trungthu-tho-ngoc",
+  "name": "Thỏ Ngọc Trăng Vàng",
+  "name_en": "Moon rabbit",
+  "category": "trungthu",
+  "background": {
+    "type": "gradient",
+    "from": "#331a42",
+    "to": "#1b0d26",
+    "angle": 160
+  },
+  "slot": {
+    "radius": 0.02,
+    "border_width": 0.007,
+    "border_color": "#f2ca7e",
+    "shadow": 0.28
+  },
+  "decorations": [
+    {
+      "svg": "jade-rabbit.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.11,
+      "dy": -0.072,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "mooncake.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "osmanthus.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.17,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Đêm Hội Trăng Rằm",
+    "color": "#ffe5b0",
+    "font": "display",
+    "date": true
+  }
+}

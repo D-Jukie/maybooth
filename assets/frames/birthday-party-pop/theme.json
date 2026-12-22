@@ -1,0 +1,57 @@
+{
+  "id": "birthday-party-pop",
+  "name": "Tiệc Pháo Giấy",
+  "name_en": "Confetti",
+  "category": "birthday",
+  "background": {
+    "type": "gradient",
+    "from": "#1a2a52",
+    "to": "#0f1936",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.018,
+    "border_width": 0.007,
+    "border_color": "#f5cc6e",
+    "shadow": 0.3
+  },
+  "decorations": [
+    {
+      "svg": "crown.svg",
+      "anchor": "canvas-top-center",
+      "size": 0.17,
+      "dx": 0,
+      "dy": 0.055,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "popper.svg",
+      "anchor": "canvas-bottom-left",
+      "size": 0.14,
+      "dx": 0.11,
+      "dy": -0.072,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "gold-spark.svg",
+      "anchor": "slot-top-right",
+      "slots": "all",
+      "size": 0.15,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Tuổi Mới Rực Rỡ",
+    "color": "#ffe599",
+    "font": "display",
+    "date": true
+  }
+}

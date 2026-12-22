@@ -1,0 +1,710 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "0 ảnh"
+msgstr "0 photos"
+
+msgid "100%"
+msgstr "100%"
+
+msgid "A → Z"
+msgstr "A → Z"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "AR"
+msgstr "AR"
+
+msgid "Bạn muốn thoát {}?"
+msgstr "Ready to quit {}?"
+
+msgid "Bật gợi ý tạo dáng"
+msgstr "Turn on pose guide"
+
+msgid "Bỏ chọn tất cả"
+msgstr "Deselect all"
+
+msgid "Bố cục"
+msgstr "Layout"
+
+msgid "Bộ lọc"
+msgstr "Filters"
+
+msgid "Bộ nhớ"
+msgstr "Memory"
+
+msgid "CHỤP LẠI"
+msgstr "RETAKE"
+
+msgid "Chi tiết"
+msgstr "Details"
+
+msgid "Chung"
+msgstr "General"
+
+msgid "Chú thích"
+msgstr "Caption"
+
+msgid "Chưa chọn ảnh nào"
+msgstr "No photos selected"
+
+msgid "Chưa có mẫu trong mục này"
+msgstr "Nothing in this category yet"
+
+msgid "Chưa có ảnh nào được lưu"
+msgstr "No saved photos yet"
+
+msgid "Chưa thấy ai, hiện dáng cho 1 người"
+msgstr "No one detected. Showing solo poses."
+
+msgid "Chưa tìm thấy máy ảnh"
+msgstr "No camera detected"
+
+msgid "Chưa đủ"
+msgstr "Below target"
+
+msgid "Chất lượng JPG (%)"
+msgstr "JPG quality (%)"
+
+msgid "Chế độ chụp"
+msgstr "Capture mode"
+
+msgid "Chỉnh ảnh"
+msgstr "Adjust"
+
+msgid "Chọn"
+msgstr "Select"
+
+msgid "Chọn máy ảnh"
+msgstr "Select camera"
+
+msgid "Chọn tất cả"
+msgstr "Select all"
+
+msgid "Chọn ảnh nền {}"
+msgstr "Select backdrop {}"
+
+msgid "Chọn ảnh {}"
+msgstr "Select photo {}"
+
+msgid "Chớp trắng khi chụp"
+msgstr "Screen flash"
+
+msgid "Chớp trắng khi chụp: đang bật, bấm để tắt"
+msgstr "Screen flash is on. Press to turn off."
+
+msgid "Chớp trắng khi chụp: đang tắt, bấm để bật"
+msgstr "Screen flash is off. Press to turn on."
+
+msgid "Chờ máy ảnh"
+msgstr "Waiting for camera"
+
+msgid "Chụp"
+msgstr "Capture"
+
+msgid "Chụp lại tấm {}"
+msgstr "Retake shot {}"
+
+msgid "Chụp ảnh"
+msgstr "Take photos"
+
+msgid "Chữ"
+msgstr "Text"
+
+msgid "Cài đặt"
+msgstr "Settings"
+
+msgid "Cài đặt ({})"
+msgstr "Settings ({})"
+
+msgid "Cũ nhất trước"
+msgstr "Oldest first"
+
+msgid "Cường độ"
+msgstr "Strength"
+
+msgid "Cố định"
+msgstr "Fixed"
+
+msgid "Danh mục tiếp theo"
+msgstr "Next category"
+
+msgid "Danh mục trước"
+msgstr "Previous category"
+
+msgid "Dáng"
+msgstr "Poses"
+
+msgid "Dáng tiếp theo"
+msgstr "Next pose"
+
+msgid "Dáng trước"
+msgstr "Previous pose"
+
+msgid "Dùng được"
+msgstr "Usable"
+
+msgid "Dừng"
+msgstr "Stop"
+
+msgid "Ghép ảnh"
+msgstr "Collage"
+
+msgid "Giơ dấu OK để chụp"
+msgstr "Capture with OK gesture"
+
+msgid "Giơ dấu OK để chụp: đang bật, bấm để tắt"
+msgstr "OK gesture capture is on. Press to turn off."
+
+msgid "Giơ dấu OK để chụp: đang tắt, bấm để bật"
+msgstr "OK gesture capture is off. Press to turn on."
+
+msgid "Giảm dần"
+msgstr "Descending"
+
+msgid "Giữ nguyên ảnh đã chụp và ngôn ngữ"
+msgstr "Keeps saved photos and your language"
+
+msgid "Giữ để so sánh"
+msgstr "Hold to compare"
+
+msgid "Giữ để so sánh ảnh gốc"
+msgstr "Hold to compare with the original"
+
+msgid "Góc xoay"
+msgstr "Rotation"
+
+msgid "Gợi ý tạo dáng"
+msgstr "Pose guide"
+
+msgid "Gợi ý để mượt hơn"
+msgstr "Tips for smoother performance"
+
+msgid "HIỂN THỊ"
+msgstr "DISPLAY"
+
+msgid "Hiện bảng số đo"
+msgstr "Show stats overlay"
+
+msgid "Hiện ngày chụp"
+msgstr "Show date"
+
+msgid "Hiệu năng"
+msgstr "Performance"
+
+msgid "Huỷ"
+msgstr "Cancel"
+
+msgid "Huỷ chụp"
+msgstr "Cancel capture"
+
+msgid "Hãy chụp tấm ảnh đầu tiên để lưu giữ khoảnh khắc hôm nay. Mọi ảnh đã lưu sẽ xuất hiện ngay tại đây."
+msgstr "Take and save your first photo to see it here."
+
+msgid "Hãy kết nối máy ảnh rồi thử lại, hoặc chọn ảnh từ máy tính."
+msgstr "Connect a camera and try again, or open photos from your computer."
+
+msgid "Hẹn giờ"
+msgstr "Timer"
+
+msgid "HỖ TRỢ TỰ ĐỘNG"
+msgstr "AUTO ASSIST"
+
+msgid "JPG"
+msgstr "JPG"
+
+msgid "Khung ảnh"
+msgstr "Frames"
+
+msgid "Khuôn mặt"
+msgstr "Face"
+
+msgid "Khôi phục"
+msgstr "Restore"
+
+msgid "Khôi phục cài đặt mặc định?"
+msgstr "Restore default settings?"
+
+msgid "Khôi phục các tuỳ chọn mặc định. Ảnh đã chụp và ngôn ngữ hiện tại được giữ nguyên."
+msgstr "Restore the default preferences. Your saved photos and current language will be kept."
+
+msgid "Khôi phục mặc định…"
+msgstr "Restore defaults…"
+
+msgid "Không cần chỉnh gì thêm"
+msgstr "No changes needed"
+
+msgid "Không mở được máy ảnh"
+msgstr "Couldn’t start camera"
+
+msgid "Kiểm tra máy của bạn chạy {} mượt đến đâu"
+msgstr "See how smoothly your computer runs {}"
+
+msgid "Kiểm tra quyền truy cập máy ảnh trong Windows rồi đóng ứng dụng khác đang dùng máy ảnh."
+msgstr "Check camera permissions in Windows and close other apps using the camera."
+
+msgid "Làm đẹp"
+msgstr "Beauty"
+
+msgid "Làn da"
+msgstr "Skin"
+
+msgid "Lưu lại trước khi thoát nhé?"
+msgstr "Save it before you go?"
+
+msgid "Lưu thêm từng tấm lẻ"
+msgstr "Also save individual shots"
+
+msgid "Lưu trữ"
+msgstr "Storage"
+
+msgid "Lưu và thoát"
+msgstr "Save and quit"
+
+msgid "Lưu ảnh"
+msgstr "Save photo"
+
+msgid "Lật gương"
+msgstr "Mirror"
+
+msgid "Lớn nhất trước"
+msgstr "Largest first"
+
+msgid "Muộn nhất trước"
+msgstr "Latest first"
+
+msgid "Màu"
+msgstr "Color"
+
+msgid "Màu nền {}"
+msgstr "Background color {}"
+
+msgid "Màu son"
+msgstr "Lip color"
+
+msgid "Màu son {}"
+msgstr "Lip color {}"
+
+msgid "Màu tự động theo môi trường"
+msgstr "Auto color"
+
+msgid "Máy ảnh"
+msgstr "Camera"
+
+msgid "Mới nhất trước"
+msgstr "Newest first"
+
+msgid "Mở thư mục"
+msgstr "Open folder"
+
+msgid "Mở thư mục nhật ký lỗi"
+msgstr "Open error log folder"
+
+msgid "Mở thư mục ảnh trong Explorer"
+msgstr "Open photo folder in File Explorer"
+
+msgid "Mở vị trí tệp"
+msgstr "Show in folder"
+
+msgid "Mở ảnh"
+msgstr "Open photos"
+
+msgid "Mở ảnh có sẵn"
+msgstr "Open existing photos"
+
+msgid "NHỊP CHỤP"
+msgstr "TIMING AND SOUND"
+
+msgid "Ngôn ngữ"
+msgstr "Language"
+
+msgid "Nhãn dán"
+msgstr "Stickers"
+
+msgid "Nhấn phím mới…"
+msgstr "Press a new shortcut…"
+
+msgid "Nhỏ nhất trước"
+msgstr "Smallest first"
+
+msgid "Nên có: {}"
+msgstr "Recommended: {}"
+
+msgid "Nền"
+msgstr "Scene"
+
+msgid "Nền gốc"
+msgstr "Original background"
+
+msgid "Nền thay thế"
+msgstr "Replacement background"
+
+msgid "PNG"
+msgstr "PNG"
+
+msgid "Phiên bản {}"
+msgstr "Version {}"
+
+msgid "Phiên bản {} · {}"
+msgstr "Version {} · {}"
+
+msgid "Phiên mới"
+msgstr "New session"
+
+msgid "Phong cách"
+msgstr "Style"
+
+msgid "Phím tắt"
+msgstr "Shortcuts"
+
+msgid "Phóng to"
+msgstr "Zoom in"
+
+msgid "Phông nền"
+msgstr "Background"
+
+msgid "Quay lại"
+msgstr "Back"
+
+msgid "Quay lại chụp ảnh"
+msgstr "Back to booth"
+
+msgid "Rất tốt"
+msgstr "Excellent"
+
+msgid "Sao chép"
+msgstr "Copy"
+
+msgid "Sao chép thông tin"
+msgstr "Copy system info"
+
+msgid "Sắp xếp"
+msgstr "Sort by"
+
+msgid "Sẵn sàng"
+msgstr "Ready"
+
+msgid "SỐ ĐO TRỰC TIẾP"
+msgstr "LIVE METRICS"
+
+msgid "Số khuôn mặt"
+msgstr "Faces detected"
+
+msgid "Sớm nhất trước"
+msgstr "Earliest first"
+
+msgid "THÀNH PHẦN BÊN THỨ BA"
+msgstr "THIRD-PARTY COMPONENTS"
+
+msgid "THÔNG TIN MÁY CỦA BẠN"
+msgstr "YOUR SYSTEM"
+
+msgid "THƯ MỤC LƯU"
+msgstr "PHOTO FOLDER"
+
+msgid "Theo ngày"
+msgstr "By date"
+
+msgid "Thoát"
+msgstr "Quit"
+
+msgid "Thoát không lưu"
+msgstr "Quit without saving"
+
+msgid "Thu nhỏ"
+msgstr "Zoom out"
+
+msgid "Thêm ảnh"
+msgstr "Add photo"
+
+msgid "Thêm ảnh nền"
+msgstr "Add a backdrop"
+
+msgid "Thông tin"
+msgstr "About"
+
+msgid "Thư mục ảnh"
+msgstr "Photo folder"
+
+msgid "Thử lại"
+msgstr "Retry"
+
+msgid "Tiến độ đánh giá máy"
+msgstr "System check progress"
+
+msgid "Trang điểm"
+msgstr "Makeup"
+
+msgid "Tăng dần"
+msgstr "Ascending"
+
+msgid "Tạm biệt nhé?"
+msgstr "See you next time?"
+
+msgid "Tấm {}"
+msgstr "Shot {}"
+
+msgid "Tấm {} / {}"
+msgstr "Shot {} / {}"
+
+msgid "Tấm ảnh chưa lưu"
+msgstr "Unsaved photo"
+
+msgid "Tấm ảnh này chưa được lưu"
+msgstr "Your photo isn’t saved yet"
+
+msgid "Tắt"
+msgstr "Off"
+
+msgid "Tắt gợi ý tạo dáng"
+msgstr "Turn off pose guide"
+
+msgid "Tốc độ"
+msgstr "Frame rate"
+
+msgid "Tốt"
+msgstr "Good"
+
+msgid "Tự lưu sau khi ghép ảnh"
+msgstr "Auto-save collage"
+
+msgid "Viết vài lời cho tấm ảnh…"
+msgstr "Write a caption…"
+
+msgid "Vui lòng đợi trong giây lát để ứng dụng đọc danh sách ảnh."
+msgstr "Your photos will appear in a moment."
+
+msgid "Về máy ảnh"
+msgstr "Back to camera"
+
+msgid "Về mặc định"
+msgstr "Use default"
+
+msgid "Về mặc định tất cả"
+msgstr "Restore all defaults"
+
+msgid "Về phím mặc định cho {}"
+msgstr "Restore default shortcut for {}"
+
+msgid "Vừa khung"
+msgstr "Fit"
+
+msgid "Xem trước máy ảnh"
+msgstr "Camera preview"
+
+msgid "Xoay 90°"
+msgstr "Rotate 90°"
+
+msgid "Xoay máy ảnh thêm 90°, hiện tại {}°"
+msgstr "Rotate camera 90° (currently {}°)"
+
+msgid "Xong"
+msgstr "Done"
+
+msgid "Xoá"
+msgstr "Delete"
+
+msgid "Xoá hết nhãn dán"
+msgstr "Clear stickers"
+
+msgid "Xoá nhãn dán"
+msgstr "Remove sticker"
+
+msgid "Xoá {} ảnh đã chọn?"
+msgstr "Delete {} selected photos?"
+
+msgid "Xoá ảnh"
+msgstr "Delete photo"
+
+msgid "Xoá ảnh này?"
+msgstr "Delete this photo?"
+
+msgid "Xoá ảnh nền {}"
+msgstr "Remove backdrop {}"
+
+msgid "Xoá ảnh {}"
+msgstr "Delete photo {}"
+
+msgid "Z → A"
+msgstr "Z → A"
+
+msgid "{}"
+msgstr "{}"
+
+msgid "{} / {}"
+msgstr "{} / {}"
+
+msgid "{} MB"
+msgstr "{} MB"
+
+msgid "{} fps"
+msgstr "{} fps"
+
+msgid "{} hình/giây"
+msgstr "{} fps"
+
+msgid "{} ms"
+msgstr "{} ms"
+
+msgid "{} s"
+msgstr "{} s"
+
+msgid "{} ảnh"
+msgstr "Photos: {}"
+
+msgid "{}%"
+msgstr "{}%"
+
+msgid "{}, {} {}, {}"
+msgstr "{}, {} {}, {}"
+
+msgid "{}: đã chọn {} trên {}"
+msgstr "{}: {} of {} selected"
+
+msgid "{}°"
+msgstr "{}°"
+
+msgid "{}×{}"
+msgstr "{}×{}"
+
+msgid "·"
+msgstr "·"
+
+msgid "· Đang quét…"
+msgstr "· Scanning…"
+
+msgid "Ánh sáng và màu"
+msgstr "Light and color"
+
+msgid "Âm thanh khi chụp"
+msgstr "Capture sounds"
+
+msgid "Đang dùng ảnh có sẵn"
+msgstr "Using imported photos"
+
+msgid "Đang ghép ảnh…"
+msgstr "Assembling collage…"
+
+msgid "Đang hiện ngày chụp"
+msgstr "Date shown"
+
+msgid "Đang khởi động"
+msgstr "Starting up"
+
+msgid "Đang khởi động…"
+msgstr "Starting up…"
+
+msgid "Đang lưu…"
+msgstr "Saving…"
+
+msgid "Đang mở máy ảnh…"
+msgstr "Starting camera…"
+
+msgid "Đang nét {} người"
+msgstr "People in focus: {}"
+
+msgid "Đang quét ảnh…"
+msgstr "Scanning photos…"
+
+msgid "Đang thấy {} người"
+msgstr "People detected: {}"
+
+msgid "Đang tìm ảnh trong thư mục…"
+msgstr "Searching for photos…"
+
+msgid "Đang tải ảnh nét…"
+msgstr "Loading full-resolution photo…"
+
+msgid "Đang tải…"
+msgstr "Loading…"
+
+msgid "Đang xử lý ảnh…"
+msgstr "Processing photos…"
+
+msgid "Đang đánh giá máy…"
+msgstr "Checking your computer…"
+
+msgid "Đo lại"
+msgstr "Run again"
+
+msgid "ĐÁNH GIÁ CẤU HÌNH"
+msgstr "SYSTEM CHECK"
+
+msgid "Đánh giá máy"
+msgstr "Run check"
+
+msgid "Đóng"
+msgstr "Close"
+
+msgid "Đơn"
+msgstr "Single"
+
+msgid "Đặt lại"
+msgstr "Reset"
+
+msgid "Đặt lại cài đặt"
+msgstr "Reset settings"
+
+msgid "Đẹp tự động"
+msgstr "Auto enhance"
+
+msgid "ĐỊNH DẠNG VÀ TỰ ĐỘNG LƯU"
+msgstr "FORMAT AND AUTO-SAVE"
+
+msgid "Định dạng ảnh"
+msgstr "Photo format"
+
+msgid "ĐỔI ẢNH"
+msgstr "REPLACE"
+
+msgid "Đổi chiều sắp xếp: {}"
+msgstr "Change sort order: {}"
+
+msgid "Đổi phím tắt cho {}"
+msgstr "Change shortcut for {}"
+
+msgid "Đổi thư mục"
+msgstr "Change folder"
+
+msgid "Đổi ảnh tấm {}"
+msgstr "Replace shot {}"
+
+msgid "Độ phân giải và tốc độ"
+msgstr "Resolution and frame rate"
+
+msgid "Độ trễ"
+msgstr "Latency"
+
+msgid "Đợi một chút để máy ảnh sẵn sàng."
+msgstr "The camera will be ready in a moment."
+
+msgid "Ảnh có sẵn"
+msgstr "Imported photos"
+
+msgid "Ảnh gốc"
+msgstr "Original"
+
+msgid "Ảnh nền của bạn"
+msgstr "Your backdrops"
+
+msgid "Ảnh sẽ được chuyển vào Thùng rác, bạn vẫn lấy lại được."
+msgstr "You can restore this photo from the Recycle Bin."
+
+msgid "Ảnh tiếp theo"
+msgstr "Next photo"
+
+msgid "Ảnh trước"
+msgstr "Previous photo"
+
+msgid "Ảnh đã chụp"
+msgstr "Photo library"
+
+msgid "Ảnh được xử lý trên máy, không gửi lên mạng"
+msgstr "Photos are processed on your device and never uploaded"
+
+msgid "Ở lại"
+msgstr "Stay"

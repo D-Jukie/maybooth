@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bộ cài Mây Booth (WiX 3.14). Dựng bằng scripts\msi.ps1; danh sách tệp (FileList) do script sinh ra.
+     Cài cho riêng người đang dùng máy: không cần quyền quản trị. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Mây Booth" Language="1066" Codepage="65001" Version="$(var.Version)" Manufacturer="Mây Booth"
+           UpgradeCode="6B0C7A52-3E1D-4C0B-9C0F-8E5D2A71B4F3">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" Platform="x64" SummaryCodepage="1258" Languages="1066"
+             Description="Mây Booth $(var.Version)" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Bản mới gỡ bản cũ rồi mới chép; cài đè cùng số phiên bản cũng được. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="Máy đã có bản Mây Booth mới hơn. Hãy gỡ bản đó trước nếu bạn muốn cài bản này." />
+    <Condition Message="Mây Booth cần Windows 10 hoặc 11 bản 64-bit.">Installed OR (VersionNT64 &gt;= 603)</Condition>
+
+    <Icon Id="AppIcon.ico" SourceFile="app\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- App đang mở thì hỏi người dùng đóng, không tự đóng (có thể còn ảnh chưa lưu). -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown" />
+    <!-- Nhớ thư mục đã chọn cho lần cập nhật sau. -->
+    <Property Id="INSTALLDIR"><RegistrySearch Id="OldDir" Root="HKCU" Key="Software\MayBooth" Name="InstallDir" Type="raw" /></Property>
+    <!-- "Sửa lỗi" phải chép lại cả tệp đã bị đổi nội dung (mặc định Windows Installer bỏ qua). -->
+    <SetProperty Id="REINSTALLMODE" Value="amus" Before="CostInitialize" Sequence="execute">REINSTALL</SetProperty>
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLDIR]" After="CostFinalize" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsDir" Name="Programs"><Directory Id="INSTALLDIR" Name="MayBooth" /></Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="DesktopFolder" />
+    </Directory>
+
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="Shortcuts" Guid="0D0A3C0E-6B5B-4B0B-8E52-3C1B7C5F9A10" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\MayBooth" Name="InstallDir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+        <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Mây Booth" Description="Chụp ảnh photobooth" Target="[INSTALLDIR]MayBooth.exe" WorkingDirectory="INSTALLDIR" Icon="AppIcon.ico" />
+        <Shortcut Id="Desktop" Directory="DesktopFolder" Name="Mây Booth" Description="Chụp ảnh photobooth" Target="[INSTALLDIR]MayBooth.exe" WorkingDirectory="INSTALLDIR" Icon="AppIcon.ico" />
+        <RemoveFolder Id="RmPrograms" Directory="ProgramsDir" On="uninstall" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="Mây Booth" Level="1">
+      <ComponentRef Id="Shortcuts" />
+      <ComponentGroupRef Id="FileList" />
+    </Feature>
+
+    <!-- Nút "Mở Mây Booth ngay" ở màn cuối. -->
+    <Property Id="LAUNCHAPP" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#MainExe]" />
+    <CustomAction Id="LaunchApp" BinaryKey="WixCA" DllEntry="WixShellExec" Impersonate="yes" />
+
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
+    <WixVariable Id="WixUIBannerBmp" Value="installer\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="installer\dialog.bmp" />
+    <UI Id="MayBoothUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="15" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="10" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="WixUI_Mode" Value="InstallDir" />
+
+      <DialogRef Id="BrowseDlg" /><DialogRef Id="DiskCostDlg" /><DialogRef Id="ErrorDlg" /><DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" /><DialogRef Id="PrepareDlg" /><DialogRef Id="ProgressDlg" /><DialogRef Id="ResumeDlg" /><DialogRef Id="UserExit" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg">NOT Installed</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="DoAction" Value="WixUIValidatePath" Order="2">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SpawnDialog" Value="InvalidDirDlg" Order="3"><![CDATA[WIXUI_INSTALLDIR_VALID<>"1"]]></Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="4">WIXUI_INSTALLDIR_VALID="1"</Publish>
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
+      <Publish Dialog="BrowseDlg" Control="OK" Event="DoAction" Value="WixUIValidatePath" Order="3">1</Publish>
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SpawnDialog" Value="InvalidDirDlg" Order="4"><![CDATA[WIXUI_INSTALLDIR_VALID<>"1"]]></Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg" Order="1">NOT Installed</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2">Installed</Publish>
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
+      <Publish Dialog="DoneDlg" Control="Finish" Event="DoAction" Value="LaunchApp" Order="1">LAUNCHAPP = 1 AND NOT Installed</Publish>
+      <Publish Dialog="DoneDlg" Control="Finish" Event="EndDialog" Value="Return" Order="999">1</Publish>
+
+      <!-- Màn cuối riêng: ô tích nằm ở thanh dưới, vì ô tích của Windows Installer luôn có nền xám. -->
+      <Dialog Id="DoneDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
+        <Control Id="Finish" Type="PushButton" X="304" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)" />
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogTitle)" />
+        <Control Id="Installed" Type="Text" X="135" Y="70" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="Mây Booth đã sẵn sàng. Bạn có thể mở app từ màn hình chính hoặc menu Start.">
+          <Condition Action="show">NOT Installed</Condition>
+        </Control>
+        <Control Id="Removed" Type="Text" X="135" Y="70" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="Mây Booth đã được gỡ. Ảnh đã chụp và cài đặt của bạn vẫn còn trên máy.">
+          <Condition Action="show">WixUI_InstallMode = "Remove"</Condition>
+        </Control>
+        <Control Id="Repaired" Type="Text" X="135" Y="70" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="Đã chép lại các tệp của Mây Booth.">
+          <Condition Action="show">WixUI_InstallMode = "Repair"</Condition>
+        </Control>
+        <Control Id="Launch" Type="CheckBox" X="14" Y="243" Width="200" Height="17" Hidden="yes" Property="LAUNCHAPP" CheckBoxValue="1" Text="Mở Mây Booth ngay">
+          <Condition Action="show">NOT Installed</Condition>
+        </Control>
+      </Dialog>
+      <InstallUISequence><Show Dialog="DoneDlg" OnExit="success" /></InstallUISequence>
+      <AdminUISequence><Show Dialog="DoneDlg" OnExit="success" /></AdminUISequence>
+
+      <ProgressText Action="InstallValidate">Đang kiểm tra</ProgressText>
+      <ProgressText Action="InstallFiles">Đang chép tệp</ProgressText>
+      <ProgressText Action="CreateShortcuts">Đang tạo lối tắt</ProgressText>
+      <ProgressText Action="WriteRegistryValues">Đang ghi thông tin cài đặt</ProgressText>
+      <ProgressText Action="RegisterProduct">Đang đăng ký ứng dụng</ProgressText>
+      <ProgressText Action="PublishProduct">Đang hoàn tất</ProgressText>
+      <ProgressText Action="RemoveExistingProducts">Đang gỡ bản cũ</ProgressText>
+      <ProgressText Action="RemoveFiles">Đang xoá tệp</ProgressText>
+      <ProgressText Action="RemoveFolders">Đang xoá thư mục</ProgressText>
+      <ProgressText Action="RemoveShortcuts">Đang xoá lối tắt</ProgressText>
+      <ProgressText Action="RemoveRegistryValues">Đang xoá thông tin cài đặt</ProgressText>
+      <ProgressText Action="Rollback">Đang hoàn lại như cũ</ProgressText>
+      <ProgressText Action="GenerateScript">Đang chuẩn bị</ProgressText>
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Product>
+</Wix>

@@ -1,0 +1,68 @@
+{
+  "id": "tet-hoa-mai",
+  "name": "Hoa Mai Vàng",
+  "name_en": "Golden mai",
+  "category": "tet",
+  "background": {
+    "type": "gradient",
+    "from": "#cc241d",
+    "to": "#8c0e10",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.018,
+    "border_width": 0.007,
+    "border_color": "#ffd86b",
+    "shadow": 0.28
+  },
+  "decorations": [
+    {
+      "svg": "mai-branch.svg",
+      "anchor": "canvas-top-right",
+      "size": 0.42,
+      "dx": -0.15,
+      "dy": 0.085,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "mai-flower.svg",
+      "anchor": "slot-top-left",
+      "slots": "odd",
+      "size": 0.17,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -12,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "lixi.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "even",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "mai-flower.svg",
+      "anchor": "canvas-bottom-left",
+      "size": 0.14,
+      "dx": 0.1,
+      "dy": -0.072,
+      "rotation": 18,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "An Khang Thịnh Vượng",
+    "color": "#ffea9f",
+    "font": "display",
+    "date": true
+  }
+}

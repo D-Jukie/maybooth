@@ -1,0 +1,67 @@
+{
+  "id": "halloween-bi-ngo",
+  "name": "Đêm Bí Ngô",
+  "name_en": "Pumpkin night",
+  "category": "halloween",
+  "background": {
+    "type": "gradient",
+    "from": "#20162c",
+    "to": "#110b19",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.018,
+    "border_width": 0.007,
+    "border_color": "#ff9636",
+    "shadow": 0.32
+  },
+  "decorations": [
+    {
+      "svg": "cobweb.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.22,
+      "dx": 0.11,
+      "dy": 0.1,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "bats.svg",
+      "anchor": "canvas-top-right",
+      "size": 0.2,
+      "dx": -0.11,
+      "dy": 0.055,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "pumpkin.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "odd",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 8,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "pumpkin.svg",
+      "anchor": "canvas-bottom-left",
+      "size": 0.135,
+      "dx": 0.095,
+      "dy": -0.072,
+      "rotation": -6,
+      "flip": true,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Đêm Hội Hóa Trang",
+    "color": "#ffb259",
+    "font": "display",
+    "date": true
+  }
+}

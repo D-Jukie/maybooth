@@ -1,0 +1,46 @@
+{
+  "id": "noel-tartan",
+  "name": "Kẻ Sọc Giáng Sinh",
+  "name_en": "Xmas tartan",
+  "category": "noel",
+  "background": {
+    "type": "tile",
+    "svg": "tartan-tile.svg",
+    "size": 0.24,
+    "color": "#7d151d"
+  },
+  "slot": {
+    "radius": 0.016,
+    "border_width": 0.008,
+    "border_color": "#f9f1e2",
+    "shadow": 0.3
+  },
+  "decorations": [
+    {
+      "svg": "velvet-bow.svg",
+      "anchor": "canvas-top-center",
+      "size": 0.17,
+      "dx": 0,
+      "dy": 0.052,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "bells.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.135,
+      "dx": -0.095,
+      "dy": -0.072,
+      "rotation": 8,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Ấm Áp Mùa Lễ Hội",
+    "color": "#fdf5e6",
+    "font": "display",
+    "date": true
+  }
+}

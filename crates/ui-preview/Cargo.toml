@@ -1,0 +1,18 @@
+[package]
+name = "ui-preview"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+slint = { version = "~1.19", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
+i-slint-core = { version = "~1.19", default-features = false, features = ["image-decoders", "svg"] }
+png = "0.18"
+
+[build-dependencies]
+slint-build = "~1.19"
+
+[profile.dev]
+debug = 0

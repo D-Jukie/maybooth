@@ -1,0 +1,140 @@
+# Kiến trúc Mây Booth
+
+## Luồng dữ liệu
+```
+Camera (Media Foundation: NV12, YUY2, MJPG, I420, RGB) ─► xoay cho đúng chiều
+   │  Mailbox 1 ngăn: chỉ giữ khung mới nhất, không bao giờ dồn trễ
+   ▼
+luồng "live"  : 478 điểm mốc 3D/mặt (CPU, đồng bộ) + tự chỉnh theo ánh sáng
+   │            ─► GPU: nắn mặt ► da ► màu/LUT ► nét ► nền ► AR phẳng ► AR 3D ─► texture
+   │ khi "slow" rảnh                 ▲ mặt nạ da/tóc, viền người, mặt mới, kiểu làm đẹp
+   ▼                                 │
+luồng "slow"  : YuNet tìm mặt và kiểm chiều ảnh, mặt nạ da/tóc, tách nền, kiểu nam/nữ,
+                xử lý ảnh chụp ở chất lượng cao nhất, xử lý lại khi chỉnh ở màn ghép
+
+texture ─► Slint Image (cùng wgpu Device, không chép về RAM) ─► cửa sổ
+ảnh chụp ─► luồng "studio": ghép khung (resvg/tiny-skia) ─► PNG
+```
+
+## Vì sao chọn như vậy
+| Quyết định | Lý do (đo trên Core Ultra 7 270K Plus + RTX 5070 Ti) |
+|---|---|
+| Slint + wgpu chung một device, không webview | Khung hình không rời GPU; không tốn RAM cho trình duyệt nhúng |
+| AI chạy CPU, không DirectML | DirectML tách lớp nhanh hơn (6 ms so với 37 ms) nhưng tiến trình thử tốn 380 MB so với 73 MB |
+| Điểm mốc đồng bộ, tách lớp bất đồng bộ | Son, dáng mặt, AR luôn khớp đúng khung đang hiện. Mặt nạ trễ vài khung được dời theo chuyển động của mặt (`SegMotion`) |
+| Mỗi mặt một phiên đơn luồng | 4 mặt mất 8,5 ms thay vì 30 ms |
+| Ảnh chụp xử lý lại riêng | Mặt nạ tính đúng cho khung đó, không dùng khử nhiễu theo thời gian nên không bóng mờ |
+| Thu nhỏ cửa sổ = tắt camera; màn ghép = dừng xử lý | Trả CPU/GPU cho máy |
+
+## Chiều ảnh camera
+RGB không khai báo chiều hàng (ví dụ Iriun Webcam) thì hỏi dấu của pitch trên bộ đệm 2D, không theo mặc định "từ dưới lên" của Windows: mặc định này làm hình Iriun bị ngược.
+Ngoài ra `Upright` (engine.rs) cho YuNet chấm điểm mặt ở bốn hướng (`Detector::upright`), hướng điểm cao nhất là đứng thẳng: 18/18 ảnh thử đúng.
+Góc nghiêng YuNet báo cho mặt lộn ngược luôn gần 0° nên không dùng được. Người dùng bấm nút Xoay thì tự xoay tắt trong phiên đó. Kết quả được nhớ theo từng camera.
+
+## Tự chỉnh theo môi trường (`tone.rs`)
+Đo khung nhỏ 5 lần/giây: màu ánh sáng (bỏ qua vùng da để không làm nhạt màu da), độ sáng khuôn mặt, vùng cháy và vùng tối.
+Kết quả là cân bằng trắng áp ngay ở bước đầu của GPU và phần cộng thêm vào thanh trượt; chuyển dần nên không nháy. Công tắc "Màu tự động theo môi trường" bật/tắt và nhớ mức cũ; "Đẹp tự động" và "Đặt lại" không đổi công tắc này.
+
+## Làm đẹp theo nam/nữ
+`Styler` đoán kiểu cho từng khuôn mặt, bỏ phiếu qua vài mức cắt và vài thời điểm. Kiểu nam: không son và má hồng, giữ góc hàm và kết cấu da, chỉ làm sạch da.
+Chưa chắc thì dùng mức trang điểm nhẹ ở giữa. Người dùng chọn tay được (Nữ / Nam / Không son phấn). Không lưu gì về người trong hình.
+
+## Tách nền
+Xem trực tiếp: Longpipe medium 512×320 (~15 ms). Ảnh chụp: Longpipe large 640×400 (~25 ms).
+Shader bám lại viền theo màu ảnh gốc (joint bilateral) và gỡ màu nền cũ khỏi sợi tóc. Model nạp khi cần, lâu không dùng thì nhả RAM.
+
+## Ảnh chụp
+Mỗi lần chụp lấy tối đa 6 khung trong 260 ms, chọn khung nét nhất có mắt mở, gộp tới 4 khung để giảm nhiễu (chỗ chuyển động giữ nguyên khung chính).
+Khung gốc đi kèm mặt nạ (`Raw`) được giữ trong phiên để đổi làm đẹp, màu, nền, AR ngay ở màn ghép mà không cần chụp lại.
+
+## Gợi ý tạo dáng (`pose.rs`)
+36 dáng cho 1 đến 6 người trong `assets/poses`. Chọn nhóm dáng theo số mặt đang thấy, xếp theo cự ly và cách đứng, so vị trí đầu với nét dẫn để nhắc "lùi lại", "sát nhau hơn".
+Chỉ so vị trí khuôn mặt; app không kiểm tra tay đã đúng dáng chưa.
+
+## Chụp bằng dấu OK (`hand.rs`)
+Luồng "gesture" nhìn khoảng 8 lần/giây: tìm lòng bàn tay ► 21 điểm mốc ► xét hình dạng ngón (`is_ok`). Ngoài cả khung còn soi riêng quanh từng khuôn mặt để thấy tay người đứng xa.
+Giữ dấu khoảng 0,35 giây mới tính, phải hạ tay rồi mới tính lần nữa (`Trigger`). Chỉ chạy khi nút bật, có hẹn giờ, đang xem camera và chưa chụp (`gesture_ready`); tắt thì luồng ngủ và nhả model.
+Đo trên ảnh HaGRID không dùng để chọn ngưỡng: nhận đúng 143/150 dấu OK, nhầm 0/1020 ảnh của 17 cử chỉ khác. Đo lại: `cargo run --release -p pb-engine --example hand_probe -- <thư mục>`.
+
+## Thư viện ảnh đã chụp (`library.rs`, `app/src/app/library.rs`)
+Đọc thư mục lưu ảnh, sắp theo ngày, giờ trong ngày, dung lượng, kích thước, tên. Giờ chụp lấy từ tên tệp, không có thì lấy ngày sửa tệp.
+Chỉ tải ảnh nhỏ của ô đang thấy (tối đa 3 luồng, giữ 260 ảnh), rời màn này thì trả hết bộ nhớ. Mỗi 0,5 giây xem thư mục có đổi không để tự cập nhật.
+Xoá luôn hỏi lại rồi chuyển vào Thùng rác (`recycle`); ổ không có Thùng rác thì Windows tự cảnh báo trước khi xoá hẳn.
+
+Chọn nhiều ảnh: `chosen` giữ uid, đổi kiểu sắp xếp hay quét lại thư mục không mất lựa chọn. Chọn/bỏ chỉ cập nhật đúng ô đó. Xoá nhiều là một lượt `recycle`, hoàn tác được trong Thùng rác bằng một lần.
+
+## AR 3D (`ar3d/`)
+Khớp tư thế đầu 6 bậc tự do từ điểm mốc 3D, dựng lưới 3D có ánh sáng, bóng và lông; đầu người che vật ở phía sau. Dưới 0,4 ms GPU cho 4 mặt.
+
+## Lấy nét theo người
+`pick_focus` (engine.rs) chọn người chính: mặt rộng từ khoảng nửa mặt lớn nhất trở lên. Độ nét từng người chuyển mượt (`ease_focus`).
+Shader chia mỗi điểm ảnh cho khuôn mặt gần nhất (`in_focus`): người chính giữ nét và tăng nét mắt/tóc, còn lại mờ theo nền.
+Đây là lấy nét bằng xử lý ảnh; ống kính của webcam vẫn do webcam tự lấy nét.
+
+## Mã nguồn
+- `crates/pb-engine`: camera, ai, geom (nắn mặt, AR phẳng), ar3d, library, hand, tone, pose, gpu (`shader.wgsl`), filters, params, compose, engine (điều phối).
+- `app/src`: `app.rs` nối giao diện, `store.rs` cài đặt, `selftest.rs` kịch bản kiểm thử (chỉ khi bật feature `selftest`).
+- `app/ui`: giao diện Slint. Hợp đồng dữ liệu: `bridge.slint`.
+
+Thêm bộ lọc: một dòng trong `filters.rs`. Thêm thanh trượt: một dòng trong `params.rs` + dùng trong shader; giao diện tự hiện.
+Thêm khung/sticker/AR: chỉ thêm tệp trong `assets/` (xem `ASSETS.md`), không cần biên dịch lại.
+
+## Lệnh
+```
+cargo run --release -p photobooth
+cargo test --release -p pb-engine           # gồm quét mọi nhánh GPU, dựng mọi tài nguyên
+powershell -ExecutionPolicy Bypass -File scripts/package.ps1   # tạo dist/MayBooth
+```
+Kiểm thử không cần camera: `cargo run --release -p photobooth --features selftest` với `PB_TEST=<tệp kịch bản>`, cú pháp ở đầu `selftest.rs`.
+Biến môi trường: `PB_BACKEND=vulkan` đổi backend đồ hoạ.
+
+## Dữ liệu người dùng
+Ảnh: `Pictures\Photobooth`. Cài đặt và `error.log`: `%APPDATA%\MayBooth`. Ứng dụng không kết nối mạng.
+
+## Mở và thoát app
+- `app::start` hiện màn chờ ngay (cửa sổ có sau khoảng 0,5 giây), luồng `startup` nạp khung, sticker, AR, dựng engine; `ready` tạo `App` trên luồng giao diện. Lỗi khởi động trả về `main` qua `startup_error`.
+- Màn chờ tắt khi khung hình đầu tiên đã lên, khi biết là không có camera hoặc camera lỗi, muộn nhất 8 giây.
+- Nút đóng cửa sổ: `ask_exit` hiện hộp hỏi (đang ở màn chờ thì đóng luôn). `edits` khác `saved_edits` nghĩa là tấm ghép còn thay đổi chưa lưu. Thoát lúc đang ghi tệp thì `shutdown` đợi ghi xong.
+
+## Ảnh nền tự tải lên
+`app/src/app/backdrops.rs`. Ảnh được chép vào `%APPDATA%\MayBooth\backgrounds` (`<id>.jpg` tối đa 2560 px, `<id>.thumb` là JPEG 240×150);
+xoá trong app chỉ xoá bản chép. Lúc chọn, `Gpu::backdrop` đưa ảnh lên GPU kèm mip rồi bỏ khỏi RAM; `Settings.backdrop` giữ `Arc` nên
+hình trực tiếp, ảnh chụp và ảnh chỉnh lại dùng chung một texture. Shader cắt giữa cho kín khung, không lật gương, "Xoá phông" làm mờ cả ảnh nền.
+Giống màu nền: mở lại app thì về nền thật, danh sách ảnh vẫn còn.
+
+## Đánh giá cấu hình
+`pb_engine::bench::run` chạy thử đúng các bước thật trên hình 1080p tự tạo (bám mặt, tách nền, vẽ GPU, xử lý ảnh chụp), khoảng 3 giây trên máy khoẻ.
+`app/src/app/check.rs` xếp mức 0..3 và lập gợi ý; hình trực tiếp nghỉ trong lúc đo. Kết quả lưu ở `settings.json` (`check`),
+chỉ dùng lại khi CPU và card vẫn như cũ. RAM, máy ảnh, ổ đĩa luôn đọc theo lúc đang xem.
+
+## Phím tắt (`app/src/app/shortcuts.rs`)
+- Bảng `ACTIONS` là mặc định; `settings.json` chỉ ghi phím đã đổi (`"save": "ctrl+shift+s"`). Giao diện hỏi `Config.find-shortcut` thay vì so phím trực tiếp.
+- Phím có Ctrl/Alt và F1–F12 được xét trước ô nhập chữ, phím thường xét sau. Hai hành động ở hai màn khác nhau được dùng chung phím. Esc, mũi tên, phím số chọn thẻ là cố định.
+
+## Màn Cài đặt
+- `app/src/app/settings.rs` nối global `Config` với `store.rs`. Mỗi thay đổi áp dụng ngay, ghi tệp ở nhịp 0,5 giây kế tiếp.
+- Hình camera chỉ chạy ở trang Camera và Hiệu năng; các trang khác engine tạm nghỉ. Mở từ màn ghép mà có đổi thông số ảnh thì ảnh được xử lý lại khi quay về.
+- Lưu ảnh: `App::write_photo` (PNG/JPG, tấm lẻ `<tên>_1`, `_2`…, tự lưu). Bấm lưu nhiều lần thì tấm lẻ chỉ ghi lại khi ảnh có đổi.
+- Âm thanh (`sound.rs`) tổng hợp bằng công thức, phát từ bộ nhớ, không có tệp kèm theo.
+- Khôi phục mặc định giữ ngôn ngữ và chiều gắn camera.
+- Số phiên bản: `version` trong `app/Cargo.toml`. Ngày đóng gói: `scripts/package.ps1` đặt `PB_BUILD_DATE`.
+
+## Hai ngôn ngữ
+- Chữ trong `.slint`: `@tr` + `app/ui/lang/en/LC_MESSAGES/photobooth.po`, đóng sẵn vào exe. Chữ từ Rust: bảng trong `crates/pb-engine/src/lang.rs`. Tên khung, sticker, AR, dáng: `name_en`/`tip_en` trong JSON.
+- Test báo lỗi khi có câu mới mà chưa dịch. Chữ in trên khung (ví dụ lời chúc Tết) là một phần của tranh, không dịch.
+
+## Giấy phép cần nhớ
+Slint dùng giấy phép Royalty-free: khi phát hành phải ghi nhận Slint (ví dụ huy hiệu "Made with Slint").
+Model: YuNet MIT, MediaPipe Apache-2.0.
+Bàn tay: MediaPipe bản ONNX của OpenCV Zoo, Apache-2.0 (https://huggingface.co/opencv/palm_detection_mediapipe, https://huggingface.co/opencv/handpose_estimation_mediapipe): `hand_palm.onnx`, `hand_landmarks.onnx`.
+Longpipe MIT (https://huggingface.co/Longpipe/longpipe): `matting_medium.onnx`, `matting_large.onnx`.
+gender_googlenet Apache-2.0 (https://huggingface.co/onnxmodelzoo/gender_googlenet), huấn luyện trên bộ ảnh Adience: `makeup_style.onnx`.
+ONNX Runtime MIT. Phông chữ OFL.
+
+## Bộ cài MSI
+- `scripts\package.ps1 -Name MayBooth-moi` rồi `scripts\msi.ps1` → `dist\MayBooth-<phiên bản>.msi`. Phiên bản lấy từ `MayBooth.exe`. `-From` để dựng từ thư mục khác (vd. `releases\v1.2.0\MayBooth`).
+- WiX 3.14.1 tự tải vào `target\wix314` (có kiểm SHA256), không cài vào máy.
+- `installer\MayBooth.wxs`: cài cho một người dùng, không cần quyền quản trị, mặc định `%LOCALAPPDATA%\Programs\MayBooth`. **Không đổi `UpgradeCode`**: nhờ nó bản mới thay bản cũ. Mỗi bản phát hành phải tăng số phiên bản trong `app\Cargo.toml`.
+- `installer\vc\`: 4 thư viện Visual C++ mà `onnxruntime.dll` cần, đặt cạnh exe để máy mới cài Windows cũng chạy.
+- App đang mở lúc cài hoặc gỡ: bộ cài hỏi người dùng đóng, không tự đóng. Gỡ app không xoá `%APPDATA%\MayBooth` và ảnh đã chụp.
+- Tệp chưa có chữ ký số nên Windows SmartScreen có thể cảnh báo khi tải từ mạng về.

@@ -1,0 +1,58 @@
+{
+  "id": "blush-milk",
+  "name": "Hồng Sữa",
+  "name_en": "Blush milk",
+  "category": "basic",
+  "background": {
+    "type": "gradient",
+    "from": "#fdeaf0",
+    "to": "#f7cfd9",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.025,
+    "border_width": 0.007,
+    "border_color": "#ffffff",
+    "shadow": 0.16
+  },
+  "decorations": [
+    {
+      "svg": "satin-bow.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.2,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 14,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "pearl-cluster.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "satin-bow.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.18,
+      "dx": 0.11,
+      "dy": 0.055,
+      "rotation": -12,
+      "flip": true,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Hôm Nay Thật Xinh",
+    "color": "#8f3f57",
+    "font": "script",
+    "date": true
+  }
+}

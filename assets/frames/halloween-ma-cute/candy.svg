@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80">
+  <defs>
+    <linearGradient id="cd" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffb85c"/>
+      <stop offset="100%" stop-color="#ff6b52"/>
+    </linearGradient>
+  </defs>
+  <polygon points="8,24 28,40 8,56" fill="#ffd966" stroke="#ffffff" stroke-width="2"/>
+  <polygon points="92,24 72,40 92,56" fill="#ffd966" stroke="#ffffff" stroke-width="2"/>
+  <ellipse cx="50" cy="40" rx="25" ry="20" fill="url(#cd)" stroke="#ffffff" stroke-width="2.6"/>
+  <path d="M36 24c8 10 8 22 0 32M52 21c8 12 8 26 0 38M64 24c6 10 6 22 0 32" fill="none" stroke="#fff3c4" stroke-width="4" stroke-linecap="round"/>
+</svg>

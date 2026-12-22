@@ -1,0 +1,58 @@
+{
+  "id": "cute-dau-tay",
+  "name": "Dâu Tây Kem Tươi",
+  "name_en": "Strawberry",
+  "category": "cute",
+  "background": {
+    "type": "tile",
+    "svg": "berry-gingham.svg",
+    "size": 0.16,
+    "color": "#ffeef2"
+  },
+  "slot": {
+    "radius": 0.025,
+    "border_width": 0.008,
+    "border_color": "#ffffff",
+    "shadow": 0.16
+  },
+  "decorations": [
+    {
+      "svg": "strawberry.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 14,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "strawberry.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.17,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -12,
+      "flip": true,
+      "layer": "over"
+    },
+    {
+      "svg": "berry-flower.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.1,
+      "dy": -0.072,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Ngọt Như Dâu Tây",
+    "color": "#b5284c",
+    "font": "script",
+    "date": true
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "halloween-ma-cute",
+  "name": "Ma Nhí Đáng Yêu",
+  "name_en": "Little ghost",
+  "category": "halloween",
+  "background": {
+    "type": "gradient",
+    "from": "#3a2a54",
+    "to": "#231836",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.024,
+    "border_width": 0.007,
+    "border_color": "#ffe2b8",
+    "shadow": 0.25
+  },
+  "decorations": [
+    {
+      "svg": "cute-ghost.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "odd",
+      "size": 0.19,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "witch-hat.svg",
+      "anchor": "slot-top-right",
+      "slots": "even",
+      "size": 0.19,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 14,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "candy.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.1,
+      "dy": -0.072,
+      "rotation": -12,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Cho Kẹo Hay Bị Ghẹo",
+    "color": "#ffd99e",
+    "font": "script",
+    "date": true
+  }
+}

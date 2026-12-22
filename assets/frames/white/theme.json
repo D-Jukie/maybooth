@@ -1,0 +1,54 @@
+{
+  "id": "white",
+  "name": "Trắng Cổ Điển",
+  "name_en": "Classic white",
+  "category": "basic",
+  "background": {
+    "type": "solid",
+    "color": "#faf9f6"
+  },
+  "slot": {
+    "radius": 0.012,
+    "border_width": 0.004,
+    "border_color": "#e5e2dc",
+    "shadow": 0.14
+  },
+  "decorations": [
+    {
+      "svg": "corner-tick.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.08,
+      "dx": 0.06,
+      "dy": 0.06,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "corner-tick.svg",
+      "anchor": "canvas-top-right",
+      "size": 0.08,
+      "dx": -0.06,
+      "dy": 0.06,
+      "rotation": 90,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "aperture-mark.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.09,
+      "dx": -0.09,
+      "dy": -0.072,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Mây Booth",
+    "color": "#2b2926",
+    "font": "sans",
+    "date": true
+  }
+}

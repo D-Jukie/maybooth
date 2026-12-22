@@ -1,0 +1,68 @@
+{
+  "id": "tet-hoa-dao",
+  "name": "Hoa Đào Bắc",
+  "name_en": "Peach blossom",
+  "category": "tet",
+  "background": {
+    "type": "gradient",
+    "from": "#bd132d",
+    "to": "#7a0719",
+    "angle": 160
+  },
+  "slot": {
+    "radius": 0.018,
+    "border_width": 0.007,
+    "border_color": "#f7d27a",
+    "shadow": 0.28
+  },
+  "decorations": [
+    {
+      "svg": "dao-branch.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.42,
+      "dx": 0.16,
+      "dy": 0.09,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "dao-blossom.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.18,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 15,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "coin-tassel.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "dao-branch.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.14,
+      "dy": -0.072,
+      "rotation": 180,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Chúc Mừng Năm Mới",
+    "color": "#ffe8ad",
+    "font": "display",
+    "date": true
+  }
+}

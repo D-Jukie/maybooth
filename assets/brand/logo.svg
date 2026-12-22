@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48">
+  <defs>
+    <linearGradient id="lgRose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff9ab0"/>
+      <stop offset="100%" stop-color="#ff6685"/>
+    </linearGradient>
+    <linearGradient id="lgGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0a6"/>
+      <stop offset="100%" stop-color="#f5be52"/>
+    </linearGradient>
+  </defs>
+  <!-- Emblem: compact camera + flash sparkle -->
+  <rect x="4" y="6" width="36" height="36" rx="11" fill="#23232a" stroke="#3c3c47" stroke-width="1.8"/>
+  <path d="M14 14h16a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4Z" fill="url(#lgRose)"/>
+  <circle cx="22" cy="24" r="6.5" fill="#18181d" stroke="#fffdf8" stroke-width="2"/>
+  <circle cx="20.5" cy="22.5" r="1.8" fill="#ffffff" opacity="0.8"/>
+  <path d="M35 8l1.6 4.4L41 14l-4.4 1.6L35 20l-1.6-4.4L29 14l4.4-1.6Z" fill="url(#lgGold)"/>
+  <!-- Stylized vector-path wordmark: MÂY BOOTH (pure paths) -->
+  <g fill="none" stroke="#f5f4f0" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- M -->
+    <path d="M52 32V16l7 11 7-11v16"/>
+    <!-- Â -->
+    <path d="M74 32l6-16 6 16M76.2 26.8h7.6"/>
+    <path d="M77 12.2l3-2.6 3 2.6" stroke-width="2.2"/>
+    <!-- Y -->
+    <path d="M91 16l5.5 8.2L102 16M96.5 24.2V32"/>
+  </g>
+  <!-- Subtle separator dot -->
+  <circle cx="111" cy="24" r="2.3" fill="#ff7590"/>
+  <!-- BOOTH clean geometric vector letters -->
+  <g fill="none" stroke="#b9b7b1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- B -->
+    <path d="M120 31V17h5.2a3.3 3.3 0 0 1 0 6.6H120h5.8a3.7 3.7 0 0 1 0 7.4H120"/>
+    <!-- O -->
+    <rect x="133.5" y="17" width="9" height="14" rx="4.5"/>
+    <!-- O -->
+    <rect x="146.5" y="17" width="9" height="14" rx="4.5"/>
+    <!-- T -->
+    <path d="M159 17h9M163.5 17v14"/>
+    <!-- H -->
+    <path d="M171.5 17v14M177.5 17v14M171.5 24h6"/>
+  </g>
+</svg>

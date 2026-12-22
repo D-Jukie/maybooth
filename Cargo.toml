@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["crates/pb-engine", "app"]
+exclude = ["crates/ui-preview"]
+
+[workspace.dependencies]
+# wgpu phải trùng phiên bản với feature unstable-wgpu-30 của Slint
+wgpu = { version = "30", default-features = false, features = ["std", "wgsl", "dx12", "vulkan"] }
+
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+        <radialGradient id="hms" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#fffbe0"/><stop offset="55%" stop-color="#ffd947"/><stop offset="100%" stop-color="#e3920e"/></radialGradient>
+      </defs>
+      <g transform="translate(60,60)" fill="#ffffff" stroke="#ffffff" stroke-width="10">
+        <circle cx="0" cy="-24" r="18"/><circle cx="23" cy="-7" r="18"/><circle cx="14" cy="20" r="18"/>
+        <circle cx="-14" cy="20" r="18"/><circle cx="-23" cy="-7" r="18"/>
+      </g>
+      <g transform="translate(60,60)">
+        <circle cx="0" cy="-24" r="18" fill="url(#hms)"/><circle cx="23" cy="-7" r="18" fill="url(#hms)"/>
+        <circle cx="14" cy="20" r="18" fill="url(#hms)"/><circle cx="-14" cy="20" r="18" fill="url(#hms)"/>
+        <circle cx="-23" cy="-7" r="18" fill="url(#hms)"/>
+        <circle cx="0" cy="0" r="9" fill="#d96707"/>
+        <circle cx="0" cy="-13" r="2.8" fill="#fffbe6"/><circle cx="12" cy="-4" r="2.8" fill="#fffbe6"/>
+        <circle cx="8" cy="11" r="2.8" fill="#fffbe6"/><circle cx="-8" cy="11" r="2.8" fill="#fffbe6"/><circle cx="-12" cy="-4" r="2.8" fill="#fffbe6"/>
+      </g>
+</svg>

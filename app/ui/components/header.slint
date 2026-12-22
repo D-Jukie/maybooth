@@ -1,0 +1,87 @@
+import { Booth, Config, Screen } from "../bridge.slint";
+import { Theme } from "../tokens.slint";
+import { Action, Label, Picker } from "controls.slint";
+
+export component Header inherits Rectangle {
+    background: Theme.surface;
+    private property <bool> in-booth: Booth.screen == Screen.booth;
+    private property <bool> editing: Booth.screen == Screen.editor;
+    private property <bool> in-library: Booth.screen == Screen.library;
+    private property <bool> in-settings: Booth.screen == Screen.settings;
+    private property <bool> tight: root.width < 1240px;
+    HorizontalLayout {
+        padding-left: Theme.s-4; padding-right: Theme.s-4;
+        height: 36px; spacing: Theme.s-2;
+        if root.editing: Action {
+            icon: @image-url("../../../assets/icons/chevron-left.svg"); label: @tr("Phiên mới"); quiet: true;
+            clicked => { Booth.new-session(); }
+        }
+        if root.in-library: Action {
+            icon: @image-url("../../../assets/icons/chevron-left.svg"); label: @tr("Quay lại"); quiet: true;
+            clicked => { Booth.close-library(); }
+        }
+        if root.in-settings: Action {
+            icon: @image-url("../../../assets/icons/chevron-left.svg"); label: @tr("Quay lại"); quiet: true;
+            clicked => { Config.close-settings(); }
+        }
+        Image { width: 156px; height: 36px; source: @image-url("../../../assets/brand/logo.svg"); image-fit: contain; }
+        if root.editing: Label { text: @tr("Ghép ảnh"); color: Theme.text-2; width: 100px; }
+        if root.in-library: Label { text: @tr("Ảnh đã chụp"); color: Theme.text-2; }
+        if root.in-settings: Label { text: @tr("Cài đặt"); color: Theme.text-2; font-weight: 600; }
+        if root.in-booth && !Booth.using-still: Picker {
+            width: root.tight ? 186px : min(root.width * 0.19, 286px);
+            popup-width: 312px;
+            enabled: !Booth.capturing && !Booth.exit-asking && !Booth.loading;
+            icon: @image-url("../../../assets/icons/camera.svg"); hint: @tr("Chọn máy ảnh");
+            options: Booth.cameras; selected: Booth.camera-index;
+            choose(i) => { Booth.camera-index = i; Booth.select-camera(i); }
+        }
+        if root.in-booth && Booth.using-still: Action {
+            label: @tr("Về máy ảnh"); icon: @image-url("../../../assets/icons/camera.svg"); enabled: !Booth.capturing;
+            clicked => { Booth.back-to-camera(); }
+        }
+        if root.in-booth: Action {
+            label: root.tight ? "" : @tr("Lật gương");
+            description: @tr("Lật gương");
+            icon: @image-url("../../../assets/icons/flip.svg"); active: Booth.mirror;
+            clicked => { Booth.toggle-mirror(); }
+        }
+        if root.in-booth: Action {
+            label: @tr("Mở ảnh"); icon: @image-url("../../../assets/icons/image.svg"); enabled: !Booth.capturing;
+            clicked => { Booth.open-image(); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        if root.in-booth: Action {
+            icon: @image-url("../../../assets/icons/photos.svg");
+            label: @tr("Ảnh đã chụp");
+            quiet: true;
+            enabled: !Booth.capturing;
+            clicked => { Booth.open-library(); }
+        }
+        if root.editing: Action {
+            icon: @image-url("../../../assets/icons/photos.svg");
+            label: @tr("Ảnh đã chụp");
+            quiet: true;
+            clicked => { Booth.open-library(); }
+        }
+        if root.editing: Action {
+            label: @tr("Sao chép"); icon: @image-url("../../../assets/icons/copy.svg");
+            enabled: !Booth.composing && !Booth.reprocessing;
+            clicked => { Booth.copy-to-clipboard(); }
+        }
+        if root.editing: Action {
+            label: Booth.saving ? @tr("Đang lưu…") : @tr("Lưu ảnh"); icon: @image-url("../../../assets/icons/download.svg"); primary: true;
+            enabled: !Booth.saving && !Booth.composing && !Booth.reprocessing;
+            clicked => { Booth.save(); }
+        }
+        if root.in-booth || root.editing: Action {
+            width: 36px;
+            icon: @image-url("../../../assets/icons/settings.svg");
+            description: Config.settings-keys == "" ? @tr("Cài đặt") : @tr("Cài đặt ({})", Config.settings-keys);
+            quiet: true;
+            enabled: !Booth.capturing;
+            clicked => { Config.open-settings(); }
+        }
+    }
+    Rectangle { height: 1px; y: parent.height - 1px; background: Theme.line; }
+}

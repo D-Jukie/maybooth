@@ -1,0 +1,63 @@
+// Design tokens — Mây Booth (Tiệm Ảnh Phim Đương Đại).
+// Chủ sở hữu GIÁ TRỊ: Antigravity. Codex dùng TÊN, không hard-code màu/cỡ.
+// Giữ nguyên các tên gốc; bổ sung token cho khung ngắm, nút chụp và trạng thái tương tác.
+export global Theme {
+    // ---- Bề mặt trung tính (không ám màu để giữ chuẩn màu da camera) ----
+    out property <color> bg: #111113;
+    out property <color> bg-stage: #0b0b0d;
+    out property <color> surface: #19191c;
+    out property <color> surface-2: #232328;
+    out property <color> surface-hover: #2d2d34;
+    out property <color> surface-active: #373740;
+    out property <color> line: #32323a;
+    out property <color> line-strong: #4c4c58;
+
+    // ---- Chữ (đạt chuẩn tương phản WCAG AA >= 4.5:1 trên surface & surface-2) ----
+    out property <color> text: #f5f4f0;
+    out property <color> text-2: #b9b7b1;
+    out property <color> text-3: #92908a;
+
+    // ---- Điểm nhấn (Hồng Đào Studio + Vàng Giấy Ảnh) ----
+    out property <color> accent: #ff7590;
+    out property <color> accent-hover: #ff8aa1;
+    out property <color> accent-pressed: #e65c78;
+    out property <color> accent-soft: #ff759026;
+    out property <color> accent-2: #f7c873;
+    out property <color> on-accent: #1f0a10;
+
+    // ---- Ngữ nghĩa & Buồng chụp ----
+    out property <color> danger: #ff5a52;
+    out property <color> success: #52d697;
+    out property <color> warning: #f7c873;
+    out property <color> scrim: #0a0a0cc4;
+    out property <color> shutter-ring: #f5f4f0;
+    out property <color> flash: #fffdf8;
+
+    // ---- Bo góc & Khoảng cách (lưới 4px) ----
+    out property <length> r-s: 8px;
+    out property <length> r-m: 14px;
+    out property <length> r-l: 22px;
+    out property <length> r-pill: 999px;
+    out property <length> s-1: 4px;
+    out property <length> s-2: 8px;
+    out property <length> s-3: 12px;
+    out property <length> s-4: 16px;
+    out property <length> s-5: 24px;
+    out property <length> s-6: 32px;
+
+    // ---- Chữ (tiếng Việt đầy đủ dấu, nguồn OFL tại assets/fonts/) ----
+    out property <string> font: "Be Vietnam Pro";
+    out property <string> font-display: "Yeseva One";
+    out property <string> font-script: "Pacifico";
+    out property <length> t-xs: 11px;
+    out property <length> t-s: 13px;
+    out property <length> t-m: 15px;
+    out property <length> t-l: 19px;
+    out property <length> t-xl: 28px;
+    out property <length> t-countdown: 220px;
+
+    // ---- Chuyển động ----
+    out property <duration> fast: 120ms;
+    out property <duration> normal: 220ms;
+    out property <duration> slow: 360ms;
+}

@@ -1,0 +1,132 @@
+import { Theme } from "../tokens.slint";
+import { Booth, PlacedSticker } from "../bridge.slint";
+import { Label, Icon, Action } from "controls.slint";
+
+component Decal inherits Rectangle {
+    in property <PlacedSticker> item;
+    in property <bool> selected;
+    private property <length> w: item.size * self.width;
+    private property <length> h: w * item.ratio;
+    private property <length> cx: item.x * self.width;
+    private property <length> cy: item.y * self.height;
+    private property <angle> turn: item.rotation * 1deg;
+    FocusScope {
+        x: root.cx - self.width/2; y: root.cy - self.height/2;
+        width: root.w; height: root.h;
+        transform-rotation: root.turn;
+        Image { width: 100%; height: 100%; source: root.item.image; image-fit: contain; }
+        if root.selected || self.has-focus: Rectangle {
+            border-color: root.selected ? Theme.accent : Theme.accent-2; border-width: 2px;
+        }
+        key-pressed(e) => {
+            let dx = e.text == Key.LeftArrow ? -1 : e.text == Key.RightArrow ? 1 : 0;
+            let dy = e.text == Key.UpArrow ? -1 : e.text == Key.DownArrow ? 1 : 0;
+            let ds = e.text == "+" ? 1 : e.text == "-" ? -1 : 0;
+            if (dx == 0 && dy == 0 && ds == 0 && e.text != Key.Return) { return reject; }
+            Booth.selected-sticker = root.item.uid;
+            if (e.text == Key.Return) { return accept; }
+            Booth.transform-sticker(root.item.uid,
+                clamp(root.item.x + (e.modifiers.shift ? 0 : dx) * 4px / root.width, 0, 1),
+                clamp(root.item.y + dy * 4px / root.height, 0, 1),
+                clamp(root.item.size + ds * 0.02, 0.07, 1.5),
+                root.item.rotation + (e.modifiers.shift ? 5 * dx : 0));
+            return accept;
+        }
+        TouchArea {
+            width: max(36px, parent.width); height: max(36px, parent.height);
+            mouse-cursor: move;
+            private property <length> grab-x;
+            private property <length> grab-y;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                    Booth.selected-sticker = root.item.uid;
+                    self.grab-x = self.mouse-x;
+                    self.grab-y = self.mouse-y;
+                }
+            }
+            moved => {
+                if self.pressed {
+                    // Slint reports pointer deltas in the rotated local coordinate system.
+                    let u = self.mouse-x - self.grab-x;
+                    let v = self.mouse-y - self.grab-y;
+                    Booth.transform-sticker(root.item.uid,
+                        clamp(root.item.x + (cos(root.turn)*u - sin(root.turn)*v)/root.width, 0, 1),
+                        clamp(root.item.y + (sin(root.turn)*u + cos(root.turn)*v)/root.height, 0, 1),
+                        root.item.size, root.item.rotation);
+                }
+            }
+        }
+    }
+}
+
+// Draw handles above the artwork so they remain usable at the edge of the print.
+component Handles inherits Rectangle {
+    in property <PlacedSticker> item;
+    private property <length> w: item.size * self.width;
+    private property <length> h: w * item.ratio;
+    private property <length> cx: item.x * self.width;
+    private property <length> cy: item.y * self.height;
+    private property <angle> turn: item.rotation * 1deg;
+    private property <length> dx: (cos(turn) * w - sin(turn) * h) / 2;
+    private property <length> dy: (sin(turn) * w + cos(turn) * h) / 2;
+    Action {
+        x: clamp(root.cx - root.dx - 18px, -18px, root.width - 18px);
+        y: clamp(root.cy - root.dy - 18px, -18px, root.height - 18px);
+        width: 36px; height: 36px; icon: @image-url("../../../assets/icons/trash.svg"); description: @tr("Xoá nhãn dán");
+        danger: true; border-radius: Theme.r-pill;
+        clicked => { Booth.selected-sticker = -1; Booth.remove-sticker(root.item.uid); }
+    }
+    Rectangle {
+        x: clamp(root.cx + root.dx - 18px, -18px, root.width - 18px);
+        y: clamp(root.cy + root.dy - 18px, -18px, root.height - 18px);
+        width: 36px; height: 36px; background: Theme.accent; border-radius: Theme.r-pill;
+        Icon { source: @image-url("../../../assets/icons/rotate.svg"); colorize: Theme.on-accent; }
+        TouchArea {
+            mouse-cursor: grab;
+            private property <length> offset-x;
+            private property <length> offset-y;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    self.offset-x = parent.x + self.mouse-x - root.cx - root.dx;
+                    self.offset-y = parent.y + self.mouse-y - root.cy - root.dy;
+                }
+            }
+            moved => {
+                if self.pressed {
+                    let u = (parent.x + self.mouse-x - self.offset-x - root.cx) / root.width;
+                    let v = (parent.y + self.mouse-y - self.offset-y - root.cy) / root.width;
+                    let scale = 2 * sqrt((u*u + v*v) / (1 + root.item.ratio * root.item.ratio));
+                    let angle = atan2(v, u) - atan2(root.item.ratio, 1);
+                    Booth.transform-sticker(root.item.uid, root.item.x, root.item.y,
+                        clamp(scale, 0.07, 1.5), angle / 1deg);
+                }
+            }
+        }
+    }
+}
+
+export component Canvas inherits Rectangle {
+    background: Theme.bg-stage;
+    private property <length> margin: self.width > 1000px ? Theme.s-6 : Theme.s-5;
+    private property <float> aspect: max(0.01, Booth.composite-aspect);
+    TouchArea { clicked => { Booth.selected-sticker = -1; } }
+    Rectangle {
+        width: min(parent.width - 2 * root.margin, (parent.height - 2 * root.margin) * root.aspect);
+        height: self.width / root.aspect;
+        Image { width: 100%; height: 100%; source: Booth.composite; image-fit: contain; }
+        Rectangle {
+            clip: true;
+            for sticker in Booth.placed: Decal {
+                item: sticker; selected: sticker.uid == Booth.selected-sticker;
+            }
+        }
+        for sticker in Booth.placed: Rectangle {
+            if sticker.uid == Booth.selected-sticker: Handles { item: sticker; }
+        }
+    }
+    if Booth.composing || Booth.reprocessing: Rectangle {
+        y: Theme.s-4; width: 168px; height: 38px;
+        border-radius: Theme.r-pill; background: Theme.scrim;
+        Label { text: Booth.reprocessing ? @tr("Đang xử lý ảnh…") : @tr("Đang ghép ảnh…"); horizontal-alignment: center; }
+    }
+}

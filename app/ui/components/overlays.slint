@@ -1,0 +1,280 @@
+import { Label, Action, Icon } from "controls.slint";
+import { Theme } from "../tokens.slint";
+import { Booth } from "../bridge.slint";
+
+export component LoadingOverlay inherits Rectangle {
+    background: Theme.bg-stage;
+    opacity: Booth.loading ? 1 : 0;
+    animate opacity { duration: 250ms; easing: ease-out; }
+    TouchArea { scroll-event(e) => { return accept; } }
+    VerticalLayout {
+        width: min(360px, root.width - 2 * Theme.s-6);
+        height: self.preferred-height;
+        alignment: center;
+        spacing: Theme.s-4;
+        Rectangle {
+            height: 92px;
+            Image {
+                width: 92px; height: 92px;
+                source: @image-url("../../../assets/brand/app-icon.svg");
+                image-fit: contain;
+            }
+        }
+        Label {
+            text: "Mây Booth";
+            horizontal-alignment: center;
+            font-size: Theme.t-xl;
+            font-weight: 700;
+        }
+        Rectangle {
+            height: 4px;
+            background: Theme.surface-active;
+            border-radius: Theme.r-pill;
+            accessible-role: progress-indicator;
+            accessible-label: @tr("Đang khởi động");
+            accessible-value: @tr("{}%", round(100 * clamp(Booth.loading-progress, 0, 1)));
+            Rectangle {
+                x: 0;
+                width: parent.width * clamp(Booth.loading-progress, 0, 1);
+                background: Theme.accent;
+                border-radius: Theme.r-pill;
+                animate width { duration: Theme.normal; easing: ease-out; }
+            }
+        }
+        Label {
+            height: 36px;
+            text: Booth.loading-text == "" ? @tr("Đang khởi động…") : Booth.loading-text;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component ConfirmationDialog inherits Rectangle {
+    in property <string> heading;
+    in property <string> detail;
+    in property <string> item-name;
+    in property <string> cancel-label: @tr("Huỷ");
+    in property <string> confirm-label;
+    in property <image> icon;
+    in property <bool> foreground: true;
+    callback cancel();
+    callback confirm();
+    private property <bool> keyboard-navigation;
+    background: Theme.scrim;
+    init => { if (root.foreground) { cancel-btn.focus-control(); } }
+    changed foreground => {
+        root.keyboard-navigation = false;
+        if (self.foreground) { cancel-btn.focus-control(); }
+    }
+    TouchArea { scroll-event(e) => { return accept; } }
+    FocusScope {
+        enabled: root.foreground;
+        capture-key-pressed(e) => {
+            if (e.text == Key.Tab || e.text == Key.Backtab || e.text == Key.LeftArrow || e.text == Key.RightArrow ||
+                e.text == Key.UpArrow || e.text == Key.DownArrow) {
+                root.keyboard-navigation = true;
+                if (cancel-btn.has-focus) { confirm-btn.focus-control(); }
+                else { cancel-btn.focus-control(); }
+                return accept;
+            }
+            return reject;
+        }
+        Rectangle {
+            width: min(420px, root.width - 2 * Theme.s-6);
+            height: dialog-content.preferred-height;
+            background: Theme.surface; border-radius: Theme.r-l;
+            border-width: 1px; border-color: Theme.line-strong;
+            dialog-content := VerticalLayout {
+                padding: Theme.s-6; spacing: Theme.s-4;
+                HorizontalLayout {
+                    spacing: Theme.s-3;
+                    Rectangle {
+                        width: 40px; height: 40px;
+                        background: Theme.danger.with-alpha(0.14); border-radius: Theme.r-s;
+                        Icon { source: root.icon; colorize: Theme.danger; }
+                    }
+                    Label {
+                        text: root.heading;
+                        font-size: Theme.t-l; font-weight: 600;
+                        horizontal-stretch: 1; wrap: word-wrap;
+                    }
+                }
+                if root.item-name != "": Rectangle {
+                    height: 36px;
+                    background: Theme.surface-2;
+                    border-radius: Theme.r-s;
+                    border-width: 1px; border-color: Theme.line;
+                    Label {
+                        width: parent.width - 2 * Theme.s-3;
+                        text: root.item-name;
+                        font-weight: 600;
+                    }
+                }
+                if root.detail != "": Label {
+                    text: root.detail;
+                    color: Theme.text-2; wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: Theme.s-2;
+                    cancel-btn := Action {
+                        width: (parent.width - Theme.s-2) / 2; height: 44px;
+                        show-focus: root.keyboard-navigation;
+                        label: root.cancel-label;
+                        clicked => { root.cancel(); }
+                    }
+                    confirm-btn := Action {
+                        width: (parent.width - Theme.s-2) / 2; height: 44px;
+                        show-focus: root.keyboard-navigation;
+                        label: root.confirm-label; primary: true; danger: true;
+                        icon: root.icon;
+                        clicked => { root.confirm(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ExitDialog inherits Rectangle {
+    in property <bool> foreground: true;
+    private property <bool> can-act: root.foreground && !Booth.exit-saving;
+    private property <bool> unsaved: Booth.exit-unsaved;
+    private property <bool> keyboard-navigation;
+    private property <bool> entered;
+
+    background: Theme.scrim;
+    init => { if (root.can-act) { primary-button.focus-control(); } }
+    changed can-act => {
+        root.keyboard-navigation = false;
+        if (self.can-act) { primary-button.focus-control(); }
+    }
+    changed unsaved => {
+        root.keyboard-navigation = false;
+        if (root.can-act) { primary-button.focus-control(); }
+    }
+    Timer {
+        interval: 1ms;
+        running: !root.entered;
+        triggered => { root.entered = true; }
+    }
+    TouchArea { scroll-event(e) => { return accept; } }
+    FocusScope {
+        enabled: root.can-act;
+        focus-on-tab-navigation: false;
+        capture-key-pressed(e) => {
+            if (e.text == Key.Tab || e.text == Key.Backtab || e.text == Key.UpArrow ||
+                e.text == Key.DownArrow || e.text == Key.LeftArrow || e.text == Key.RightArrow) {
+                let backwards = e.text == Key.Backtab || e.text == Key.UpArrow || e.text == Key.LeftArrow ||
+                    (e.text == Key.Tab && e.modifiers.shift);
+                root.keyboard-navigation = true;
+                if (backwards) {
+                    if (primary-button.has-focus) { last-button.focus-control(); }
+                    else if (last-button.has-focus && root.unsaved) { discard-button.focus-control(); }
+                    else { primary-button.focus-control(); }
+                } else {
+                    if (primary-button.has-focus && root.unsaved) { discard-button.focus-control(); }
+                    else if (last-button.has-focus) { primary-button.focus-control(); }
+                    else { last-button.focus-control(); }
+                }
+                return accept;
+            }
+            return reject;
+        }
+        card := Rectangle {
+            width: min(400px, root.width - 2 * Theme.s-6);
+            height: content.preferred-height;
+            y: (parent.height - self.height) / 2 + (root.entered ? 0px : Theme.s-2);
+            opacity: root.entered ? 1 : 0;
+            animate y, opacity { duration: 180ms; easing: ease-out; }
+            background: Theme.surface;
+            border-width: 1px; border-color: Theme.line;
+            border-radius: Theme.r-l;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-blur: 30px;
+            drop-shadow-color: Theme.bg-stage.with-alpha(0.55);
+            content := VerticalLayout {
+                padding: Theme.s-6;
+                spacing: Theme.s-4;
+                Rectangle {
+                    height: root.unsaved ? 150px : 64px;
+                    if root.unsaved && Booth.composite.width > 0: Rectangle {
+                        width: min(188px, 140px * max(0.1, Booth.composite-aspect) + 8px);
+                        height: min(148px, (self.width - 8px) / max(0.1, Booth.composite-aspect) + 8px);
+                        transform-rotation: -5deg;
+                        background: Theme.text;
+                        border-width: 1px; border-color: Theme.line-strong;
+                        border-radius: Theme.r-s;
+                        drop-shadow-offset-y: 4px;
+                        drop-shadow-blur: 12px;
+                        drop-shadow-color: Theme.bg-stage.with-alpha(0.55);
+                        Image {
+                            width: parent.width - 8px; height: parent.height - 8px;
+                            source: Booth.composite; image-fit: contain;
+                            accessible-label: @tr("Tấm ảnh chưa lưu");
+                        }
+                    }
+                    if !root.unsaved || Booth.composite.width == 0: Image {
+                        width: 64px; height: 64px;
+                        source: @image-url("../../../assets/brand/app-icon.svg");
+                        accessible-label: "Mây Booth";
+                    }
+                }
+                VerticalLayout {
+                    spacing: Theme.s-2;
+                    Label {
+                        text: root.unsaved ? @tr("Tấm ảnh này chưa được lưu") : @tr("Tạm biệt nhé?");
+                        horizontal-alignment: center;
+                        font-size: root.unsaved ? Theme.t-xl - Theme.s-1 : Theme.t-xl;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                    }
+                    Label {
+                        text: root.unsaved ? @tr("Lưu lại trước khi thoát nhé?") : @tr("Bạn muốn thoát {}?", "Mây Booth");
+                        horizontal-alignment: center;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    spacing: Theme.s-2;
+                    primary-button := Action {
+                        height: 44px;
+                        primary: true;
+                        show-focus: root.keyboard-navigation;
+                        enabled: root.can-act;
+                        label: Booth.exit-saving ? @tr("Đang lưu…") : root.unsaved ? @tr("Lưu và thoát") : @tr("Ở lại");
+                        clicked => {
+                            if (root.unsaved) { Booth.save-and-exit(); }
+                            else { Booth.cancel-exit(); }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: root.unsaved ? Theme.s-2 : 0px;
+                        discard-button := Action {
+                            visible: root.unsaved;
+                            height: root.unsaved ? 44px : 0px;
+                            quiet: true;
+                            danger: true;
+                            show-focus: root.keyboard-navigation;
+                            enabled: root.unsaved && root.can-act;
+                            label: @tr("Thoát không lưu");
+                            clicked => { Booth.confirm-exit(); }
+                        }
+                        last-button := Action {
+                            height: 44px;
+                            show-focus: root.keyboard-navigation;
+                            enabled: root.can-act;
+                            label: root.unsaved ? @tr("Ở lại") : @tr("Thoát");
+                            clicked => {
+                                if (root.unsaved) { Booth.cancel-exit(); }
+                                else { Booth.confirm-exit(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

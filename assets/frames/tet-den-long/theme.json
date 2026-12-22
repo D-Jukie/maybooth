@@ -1,0 +1,68 @@
+{
+  "id": "tet-den-long",
+  "name": "Đèn Lồng Xuân",
+  "name_en": "Tết lanterns",
+  "category": "tet",
+  "background": {
+    "type": "gradient",
+    "from": "#9e0e20",
+    "to": "#590510",
+    "angle": 175
+  },
+  "slot": {
+    "radius": 0.016,
+    "border_width": 0.007,
+    "border_color": "#f2c76e",
+    "shadow": 0.3
+  },
+  "decorations": [
+    {
+      "svg": "lantern.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.22,
+      "dx": 0.1,
+      "dy": 0.09,
+      "rotation": -6,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "lantern.svg",
+      "anchor": "canvas-top-right",
+      "size": 0.22,
+      "dx": -0.1,
+      "dy": 0.09,
+      "rotation": 6,
+      "flip": true,
+      "layer": "over"
+    },
+    {
+      "svg": "cloud-gold.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "odd",
+      "size": 0.22,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "cloud-gold.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.22,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 0,
+      "flip": true,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Vạn Sự Như Ý",
+    "color": "#ffe5a3",
+    "font": "display",
+    "date": true
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "y2k-chrome-star",
+  "name": "Y2K Bạc Lấp Lánh",
+  "name_en": "Y2K chrome",
+  "category": "y2k",
+  "background": {
+    "type": "tile",
+    "svg": "y2k-grid.svg",
+    "size": 0.14,
+    "color": "#dfe6f2"
+  },
+  "slot": {
+    "radius": 0.014,
+    "border_width": 0.007,
+    "border_color": "#1f293d",
+    "shadow": 0.24
+  },
+  "decorations": [
+    {
+      "svg": "chrome-star.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.24,
+      "dx": 0.11,
+      "dy": 0.065,
+      "rotation": -10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "holo-butterfly.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.2,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 16,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "chrome-star.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 12,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "cd-disc.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.1,
+      "dy": -0.072,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "★ 2000s STUDIO ★",
+    "color": "#1b2640",
+    "font": "sans",
+    "date": true
+  }
+}

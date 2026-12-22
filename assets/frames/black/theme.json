@@ -1,0 +1,68 @@
+{
+  "id": "black",
+  "name": "Đen Phim",
+  "name_en": "Darkroom film",
+  "category": "basic",
+  "background": {
+    "type": "gradient",
+    "from": "#17171b",
+    "to": "#0d0d10",
+    "angle": 180
+  },
+  "slot": {
+    "radius": 0.01,
+    "border_width": 0.004,
+    "border_color": "#32323a",
+    "shadow": 0.35
+  },
+  "decorations": [
+    {
+      "svg": "sprocket.svg",
+      "anchor": "slot-top-left",
+      "slots": "all",
+      "size": 0.08,
+      "dx": -0.02,
+      "dy": 0.05,
+      "rotation": 0,
+      "flip": false,
+      "layer": "under"
+    },
+    {
+      "svg": "sprocket.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "all",
+      "size": 0.08,
+      "dx": 0.02,
+      "dy": -0.05,
+      "rotation": 0,
+      "flip": false,
+      "layer": "under"
+    },
+    {
+      "svg": "film-badge.svg",
+      "anchor": "canvas-top-right",
+      "size": 0.14,
+      "dx": -0.1,
+      "dy": 0.04,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "film-gold-dot.svg",
+      "anchor": "canvas-bottom-left",
+      "size": 0.085,
+      "dx": 0.09,
+      "dy": -0.072,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "PHIM 400 · MÂY BOOTH",
+    "color": "#f3eee4",
+    "font": "sans",
+    "date": true
+  }
+}

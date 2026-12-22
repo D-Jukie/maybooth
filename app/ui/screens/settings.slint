@@ -1,0 +1,569 @@
+import { AboutSlint, ScrollView } from "std-widgets.slint";
+import { ConfirmationDialog } from "../components/overlays.slint";
+import { Booth, CameraState, Config, SettingsPage } from "../bridge.slint";
+import { Theme } from "../tokens.slint";
+import { Action, Hit, Icon, Label, Picker, Scale, Switch } from "../components/controls.slint";
+import { ChoiceGroup, SettingDivider, SettingRow, SettingsCard } from "../components/settings-controls.slint";
+import { SystemCheck } from "../components/system-check.slint";
+
+component GroupTitle inherits Label {
+    font-size: Theme.t-xs;
+    color: Theme.text-2;
+    font-weight: 600;
+}
+
+component CameraPreview inherits Rectangle {
+    background: Theme.bg-stage;
+    border-radius: Theme.r-m;
+    border-width: 1px; border-color: Theme.line;
+    clip: true;
+    if Booth.camera-state == CameraState.live || Booth.using-still: Image {
+        source: Booth.live-frame;
+        width: min(parent.width, parent.height * Booth.live-aspect);
+        height: min(parent.height, parent.width / max(0.01, Booth.live-aspect));
+        image-fit: contain;
+        accessible-label: @tr("Xem trước máy ảnh");
+    }
+    if Booth.camera-state != CameraState.live && !Booth.using-still: VerticalLayout {
+        alignment: center;
+        padding: Theme.s-4;
+        spacing: Theme.s-2;
+        Rectangle {
+            height: 32px;
+            Icon { source: @image-url("../../../assets/icons/camera-off.svg"); width: 24px; colorize: Theme.text-2; }
+        }
+        Label {
+            text: Booth.camera-state == CameraState.starting ? @tr("Đang mở máy ảnh…") :
+                Booth.camera-state == CameraState.no-camera ? @tr("Chưa tìm thấy máy ảnh") :
+                @tr("Không mở được máy ảnh");
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            font-weight: 600;
+        }
+        if Booth.camera-message != "": Label {
+            text: Booth.camera-message; color: Theme.text-2;
+            horizontal-alignment: center; wrap: word-wrap;
+        }
+    }
+    if Booth.using-still: Action {
+        x: parent.width - self.width - Theme.s-3; y: Theme.s-3;
+        label: @tr("Về máy ảnh");
+        icon: @image-url("../../../assets/icons/camera.svg");
+        clicked => { Booth.back-to-camera(); }
+    }
+    if Booth.using-still: Rectangle {
+        x: Theme.s-3; y: parent.height - self.height - Theme.s-3;
+        width: still-label.preferred-width + 2 * Theme.s-3; height: 28px;
+        background: Theme.surface; border-radius: Theme.r-pill;
+        still-label := Label { text: @tr("Đang dùng ảnh có sẵn"); color: Theme.text-2; }
+    }
+}
+
+component CameraSettings inherits VerticalLayout {
+    in property <length> preview-height;
+    spacing: Theme.s-4;
+    CameraPreview { height: root.preview-height; }
+    if !Booth.using-still: SettingsCard {
+        SettingRow {
+            label: @tr("Máy ảnh");
+            Picker {
+                width: 280px; height: 36px; popup-width: 320px;
+                enabled: !Booth.capturing && !Booth.exit-asking && !Booth.loading;
+                hint: @tr("Chọn máy ảnh");
+                options: Booth.cameras; selected: Booth.camera-index;
+                choose(i) => { Booth.camera-index = i; Booth.select-camera(i); }
+            }
+        }
+        SettingDivider {}
+        SettingRow {
+            label: @tr("Độ phân giải và tốc độ");
+            Picker {
+                width: 240px; height: 36px; popup-width: 280px;
+                enabled: !Booth.capturing && !Booth.exit-asking && !Booth.loading;
+                hint: @tr("Chế độ chụp");
+                options: Booth.camera-modes; selected: Booth.camera-mode-index;
+                choose(i) => { Booth.camera-mode-index = i; Booth.select-camera-mode(i); }
+            }
+        }
+        SettingDivider {}
+        Switch {
+            flat: true;
+            label: @tr("Lật gương"); checked: Booth.mirror;
+            toggled => { Booth.toggle-mirror(); }
+        }
+        SettingDivider {}
+        SettingRow {
+            label: @tr("Góc xoay");
+            Label { text: @tr("{}°", Booth.camera-rotation); color: Theme.text-2; font-weight: 600; }
+            Action {
+                label: @tr("Xoay 90°");
+                description: @tr("Xoay máy ảnh thêm 90°, hiện tại {}°", Booth.camera-rotation);
+                icon: @image-url("../../../assets/icons/camera-rotate.svg");
+                enabled: !Booth.capturing;
+                height: 36px;
+                clicked => { Booth.rotate-camera(); }
+            }
+        }
+    }
+}
+
+component CaptureSettings inherits VerticalLayout {
+    spacing: Theme.s-5;
+    VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("NHỊP CHỤP"); }
+        SettingsCard {
+            SettingRow {
+                label: @tr("Hẹn giờ");
+                ChoiceGroup {
+                    label: @tr("Hẹn giờ");
+                    options: [@tr("Tắt"), @tr("{} s", 3), @tr("{} s", 5), @tr("{} s", 10)];
+                    selected: Booth.timer-seconds == 0 ? 0 : Booth.timer-seconds == 3 ? 1 : Booth.timer-seconds == 5 ? 2 : 3;
+                    choose(i) => { Booth.timer-seconds = i == 0 ? 0 : i == 1 ? 3 : i == 2 ? 5 : 10; }
+                }
+            }
+            if Booth.timer-seconds != 0 && !Booth.using-still: SettingDivider {}
+            if Booth.timer-seconds != 0 && !Booth.using-still: Switch {
+                flat: true;
+                label: @tr("Giơ dấu OK để chụp"); checked: Booth.gesture-on;
+                toggled => { Booth.toggle-gesture(); }
+            }
+            SettingDivider {}
+            Switch {
+                flat: true;
+                label: @tr("Chớp trắng khi chụp"); checked: Booth.flash-on;
+                toggled => { Booth.toggle-flash(); }
+            }
+            SettingDivider {}
+            Switch {
+                flat: true;
+                icon: Config.sound-on ? @image-url("../../../assets/icons/sound.svg") : @image-url("../../../assets/icons/sound-off.svg");
+                label: @tr("Âm thanh khi chụp"); checked: Config.sound-on;
+                toggled => { Config.toggle-sound(); }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("HỖ TRỢ TỰ ĐỘNG"); }
+        SettingsCard {
+            Switch {
+                flat: true;
+                label: @tr("Gợi ý tạo dáng"); checked: Booth.pose-on;
+                toggled => { Booth.toggle-pose(); }
+            }
+            SettingDivider {}
+            Switch {
+                flat: true;
+                label: @tr("Màu tự động theo môi trường"); checked: Booth.auto-tone;
+                toggled => { Booth.toggle-auto-tone(); }
+            }
+        }
+    }
+}
+
+component SavingSettings inherits VerticalLayout {
+    spacing: Theme.s-5;
+    VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("THƯ MỤC LƯU"); }
+        SettingsCard {
+            SettingRow {
+                label: @tr("Thư mục ảnh");
+                Action { label: @tr("Đổi thư mục"); height: 36px; clicked => { Config.pick-photo-dir(); } }
+                Action { label: @tr("Mở thư mục"); height: 36px; clicked => { Booth.open-folder(); } }
+                if Config.photo-dir-custom: Action {
+                    label: @tr("Về mặc định"); quiet: true; height: 36px;
+                    clicked => { Config.reset-photo-dir(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.s-4;
+                Label {
+                    text: Config.photo-dir; color: Theme.text-2; font-size: Theme.t-xs;
+                    horizontal-stretch: 1; accessible-label: Config.photo-dir;
+                }
+                if Config.free-space != "": Label {
+                    text: Config.free-space; font-size: Theme.t-xs; font-weight: 600;
+                    color: Config.free-space-low ? Theme.warning : Theme.text-2;
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("ĐỊNH DẠNG VÀ TỰ ĐỘNG LƯU"); }
+        SettingsCard {
+            SettingRow {
+                label: @tr("Định dạng ảnh");
+                ChoiceGroup {
+                    option-width: 68px;
+                    label: @tr("Định dạng ảnh");
+                    options: [@tr("PNG"), @tr("JPG")];
+                    selected: Config.photo-format;
+                    choose(i) => { Config.select-photo-format(i); }
+                }
+            }
+            if Config.photo-format == 1: SettingDivider {}
+            if Config.photo-format == 1: Scale {
+                label: @tr("Chất lượng JPG (%)");
+                low: 60; high: 100; initial: 92;
+                value: Config.jpg-quality;
+                adjusted(value) => { Config.set-jpg-quality(value); }
+            }
+            SettingDivider {}
+            Switch {
+                flat: true;
+                label: @tr("Lưu thêm từng tấm lẻ"); checked: Config.save-singles;
+                toggled => { Config.toggle-save-singles(); }
+            }
+            SettingDivider {}
+            Switch {
+                flat: true;
+                label: @tr("Tự lưu sau khi ghép ảnh"); checked: Config.auto-save;
+                toggled => { Config.toggle-auto-save(); }
+            }
+        }
+    }
+}
+
+component PerformanceSettings inherits VerticalLayout {
+    spacing: Theme.s-5;
+    SystemCheck {}
+    VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("SỐ ĐO TRỰC TIẾP"); }
+        SettingsCard {
+            HorizontalLayout {
+                height: 64px;
+                for metric[i] in [
+                    { label: @tr("Tốc độ"), value: @tr("{} fps", round(Booth.fps)) },
+                    { label: @tr("Độ trễ"), value: @tr("{} ms", round(Booth.latency-ms)) },
+                    { label: @tr("AI"), value: @tr("{} ms", round(Booth.ai-ms)) },
+                    { label: @tr("Bộ nhớ"), value: @tr("{} MB", round(Booth.ram-mb)) }
+                ]: HorizontalLayout {
+                    horizontal-stretch: 1;
+                    if i != 0: Rectangle { width: 1px; height: 48px; background: Theme.line; }
+                    VerticalLayout {
+                        padding-left: Theme.s-4;
+                        spacing: Theme.s-1; alignment: center;
+                        Label { text: metric.label; color: Theme.text-2; font-size: Theme.t-xs; }
+                        Label { text: metric.value; font-size: Theme.t-l; font-weight: 700; }
+                    }
+                }
+            }
+            SettingDivider {}
+            SettingRow {
+                label: @tr("Số khuôn mặt");
+                Label { text: @tr("{}", Booth.face-count); color: Theme.text-2; font-weight: 600; }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("HIỂN THỊ"); }
+        SettingsCard {
+            Switch {
+                flat: true;
+                key-hint: Config.stats-keys;
+                label: @tr("Hiện bảng số đo"); checked: Booth.show-stats;
+                toggled => { Booth.show-stats = !Booth.show-stats; }
+            }
+        }
+    }
+}
+
+component ShortcutSettings inherits VerticalLayout {
+    spacing: Theme.s-4;
+    if Config.shortcuts-custom: HorizontalLayout {
+        alignment: end;
+        Action {
+            label: @tr("Về mặc định tất cả");
+            icon: @image-url("../../../assets/icons/reset.svg");
+            clicked => { Config.reset-shortcuts(); }
+        }
+    }
+    for section in Config.shortcuts: VerticalLayout {
+        spacing: Theme.s-2;
+        Label { text: section.title; font-size: Theme.t-m; font-weight: 600; }
+        SettingsCard {
+            for shortcut[i] in section.items: VerticalLayout {
+                private property <bool> recording-this: Config.recording == shortcut.id;
+                if i > 0: SettingDivider { }
+                SettingRow {
+                    label: shortcut.label;
+                    if shortcut.fixed: HorizontalLayout {
+                        spacing: Theme.s-2;
+                        Rectangle {
+                            width: 16px;
+                            Icon {
+                                width: 14px;
+                                source: @image-url("../../../assets/icons/lock.svg");
+                                colorize: Theme.text-3;
+                            }
+                        }
+                        Label { text: shortcut.keys; color: Theme.text-3; }
+                        Label { text: @tr("Cố định"); color: Theme.text-3; font-size: Theme.t-xs; }
+                    }
+                    if !shortcut.fixed: Rectangle {
+                        width: 36px;
+                        if shortcut.custom && !recording-this: Action {
+                            width: 36px; height: 36px;
+                            quiet: true;
+                            icon: @image-url("../../../assets/icons/reset.svg");
+                            description: @tr("Về phím mặc định cho {}", shortcut.label);
+                            clicked => { Config.reset-shortcut(shortcut.id); }
+                        }
+                    }
+                    if !shortcut.fixed: Action {
+                        min-width: 148px;
+                        height: 36px;
+                        label: recording-this ? @tr("Nhấn phím mới…") : shortcut.keys;
+                        description: @tr("Đổi phím tắt cho {}", shortcut.label);
+                        active: recording-this;
+                        clicked => {
+                            Config.shortcut-error = "";
+                            Config.recording = shortcut.id;
+                        }
+                    }
+                }
+                if recording-this && Config.shortcut-error != "": Label {
+                    height: max(26px, self.preferred-height + Theme.s-2);
+                    text: Config.shortcut-error;
+                    color: Theme.danger;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+component AboutSettings inherits VerticalLayout {
+    spacing: Theme.s-5;
+    SettingsCard {
+        HorizontalLayout {
+            min-height: 58px;
+            spacing: Theme.s-4;
+            Image {
+                width: 44px; height: 44px;
+                source: @image-url("../../../assets/brand/app-icon.svg");
+                image-fit: contain;
+                accessible-label: "Mây Booth";
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Label { text: "Mây Booth"; font-size: Theme.t-l; font-weight: 700; }
+                Label {
+                    text: Config.build-date == "" ? @tr("Phiên bản {}", Config.version) :
+                        @tr("Phiên bản {} · {}", Config.version, Config.build-date);
+                    color: Theme.text-2; wrap: word-wrap;
+                }
+            }
+        }
+        SettingDivider {}
+        HorizontalLayout {
+            min-height: 44px; spacing: Theme.s-2;
+            Rectangle {
+                width: 18px;
+                Icon { width: 16px; source: @image-url("../../../assets/icons/lock.svg"); colorize: Theme.success; }
+            }
+            Label {
+                text: @tr("Ảnh được xử lý trên máy, không gửi lên mạng");
+                wrap: word-wrap;
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.s-3;
+        if Config.facts.length > 0: GroupTitle { text: @tr("THÔNG TIN MÁY CỦA BẠN"); }
+        if Config.facts.length > 0: SettingsCard {
+            for fact in Config.facts: HorizontalLayout {
+                min-height: 38px; spacing: Theme.s-4;
+                Label { width: 152px; text: fact.label; color: Theme.text-2; wrap: word-wrap; }
+                Label {
+                    text: fact.value; horizontal-alignment: right; font-weight: 500;
+                    min-width: 0px; horizontal-stretch: 1; wrap: word-wrap;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.s-2; alignment: start;
+            Action {
+                icon: @image-url("../../../assets/icons/copy.svg");
+                label: @tr("Sao chép thông tin");
+                clicked => { Config.copy-info(); }
+            }
+            Action {
+                icon: @image-url("../../../assets/icons/folder.svg");
+                label: @tr("Mở thư mục nhật ký lỗi");
+                clicked => { Config.open-log-folder(); }
+            }
+        }
+    }
+    if Config.credits.length > 0: VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("THÀNH PHẦN BÊN THỨ BA"); }
+        SettingsCard {
+            for credit in Config.credits: HorizontalLayout {
+                min-height: 44px; spacing: Theme.s-4;
+                Label { width: 152px; text: credit.name; font-weight: 600; wrap: word-wrap; }
+                Label { text: credit.role; color: Theme.text-2; horizontal-stretch: 1; wrap: word-wrap; }
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: max(92px, license.preferred-width + 2 * Theme.s-2);
+                        height: 24px;
+                        border-radius: Theme.r-pill; background: Theme.surface-2;
+                        border-width: 1px; border-color: Theme.line;
+                        license := Label { text: credit.license; font-size: Theme.t-xs; color: Theme.text-2; }
+                    }
+                }
+            }
+        }
+    }
+    AboutSlint { height: max(100px, self.min-height); }
+}
+
+export component SettingsScreen inherits Rectangle {
+    in property <bool> confirming;
+    callback request-reset();
+    private property <SettingsPage> page: Config.page;
+    private property <length> pane-padding: root.width < 1200px ? Theme.s-5 : Theme.s-6;
+    private property <bool> sidebar-navigation;
+    private property <[{ page: SettingsPage, title: string, icon: image }]> sections: [
+        { page: SettingsPage.general, title: @tr("Chung"), icon: @image-url("../../../assets/icons/globe.svg") },
+        { page: SettingsPage.camera, title: @tr("Máy ảnh"), icon: @image-url("../../../assets/icons/camera.svg") },
+        { page: SettingsPage.capture, title: @tr("Chụp"), icon: @image-url("../../../assets/icons/timer.svg") },
+        { page: SettingsPage.saving, title: @tr("Lưu trữ"), icon: @image-url("../../../assets/icons/save.svg") },
+        { page: SettingsPage.performance, title: @tr("Hiệu năng"), icon: @image-url("../../../assets/icons/gauge.svg") },
+        { page: SettingsPage.shortcuts, title: @tr("Phím tắt"), icon: @image-url("../../../assets/icons/keyboard.svg") },
+        { page: SettingsPage.about, title: @tr("Thông tin"), icon: @image-url("../../../assets/icons/info.svg") }
+    ];
+    changed page => {
+        scroller.content-y = 0px;
+        if (root.page != SettingsPage.shortcuts) {
+            Config.recording = "";
+            Config.shortcut-error = "";
+        }
+    }
+
+    FocusScope {
+        enabled: !root.confirming;
+        focus-on-tab-navigation: false;
+        HorizontalLayout {
+            Rectangle {
+                width: root.width < 1280px ? 228px : 248px;
+                background: Theme.surface;
+                Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+                VerticalLayout {
+                    padding-top: Theme.s-4;
+                    padding-left: Theme.s-3; padding-right: Theme.s-3;
+                    spacing: Theme.s-1; alignment: start;
+                    for item[i] in root.sections: Rectangle {
+                        height: 40px;
+                        background: hit.pressed ? Theme.surface-active :
+                            Config.page == item.page ? Theme.accent-soft :
+                            hit.hovered ? Theme.surface-hover : transparent;
+                        border-radius: Theme.r-s;
+                        border-width: Config.page == item.page ? 1px : 0px;
+                        border-color: Theme.accent.with-alpha(0.45);
+                        if Config.page == item.page: Rectangle {
+                            x: 0; width: 3px; height: 18px;
+                            background: Theme.accent; border-radius: Theme.r-pill;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.s-3; padding-right: Theme.s-3; spacing: Theme.s-3;
+                            Rectangle {
+                                width: 18px;
+                                Icon { width: 18px; source: item.icon; colorize: Config.page == item.page ? Theme.accent : Theme.text-2; }
+                            }
+                            Label {
+                                text: item.title; font-weight: Config.page == item.page ? 600 : 500;
+                                color: Config.page == item.page || hit.hovered ? Theme.text : Theme.text-2;
+                            }
+                        }
+                        hit := Hit {
+                            label: item.title; selectable: true; checked: Config.page == item.page;
+                            clicked => { Config.page = item.page; }
+                            capture-key-pressed(e) => {
+                                if (e.text == Key.UpArrow || e.text == Key.DownArrow) {
+                                    let step = e.text == Key.UpArrow ? -1 : 1;
+                                    root.sidebar-navigation = true;
+                                    Config.page = root.sections[mod(i + step, root.sections.length)].page;
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                            changed checked => {
+                                if (self.checked && root.sidebar-navigation) {
+                                    root.sidebar-navigation = false;
+                                    self.focus();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            scroller := ScrollView {
+                horizontal-stretch: 1;
+                horizontal-scrollbar-policy: always-off;
+                content-width: self.visible-width;
+                content-height: content.preferred-height;
+                content := VerticalLayout {
+                    x: max(0px, (scroller.visible-width - self.width) / 2);
+                    y: 0px;
+                    width: min(scroller.visible-width - 2 * root.pane-padding,
+                        Config.page == SettingsPage.camera || Config.page == SettingsPage.about ? 720px : 680px);
+                    height: self.preferred-height;
+                    padding-top: Theme.s-5; padding-bottom: Theme.s-6; spacing: Theme.s-4;
+                    Label {
+                        text: Config.page == SettingsPage.general ? @tr("Chung") :
+                            Config.page == SettingsPage.camera ? @tr("Máy ảnh") :
+                            Config.page == SettingsPage.capture ? @tr("Chụp") :
+                            Config.page == SettingsPage.saving ? @tr("Lưu trữ") :
+                            Config.page == SettingsPage.performance ? @tr("Hiệu năng") :
+                            Config.page == SettingsPage.shortcuts ? @tr("Phím tắt") : @tr("Thông tin");
+                        font-size: Theme.t-l;
+                        font-weight: 600;
+                    }
+                    if Config.page == SettingsPage.general: SettingsCard {
+                        SettingRow {
+                            label: @tr("Ngôn ngữ");
+                            ChoiceGroup {
+                                option-width: 108px;
+                                label: @tr("Ngôn ngữ");
+                                options: Config.languages; selected: Config.language;
+                                choose(i) => { Config.select-language(i); }
+                            }
+                        }
+                    }
+                    if Config.page == SettingsPage.general: SettingsCard {
+                        SettingRow {
+                            label: @tr("Đặt lại cài đặt");
+                            detail: @tr("Giữ nguyên ảnh đã chụp và ngôn ngữ");
+                            Action {
+                                icon: @image-url("../../../assets/icons/reset.svg");
+                                label: @tr("Khôi phục mặc định…"); danger: true; height: 36px;
+                                clicked => { root.request-reset(); }
+                            }
+                        }
+                    }
+                    if Config.page == SettingsPage.camera: CameraSettings { preview-height: root.height < 752px ? 200px : 236px; }
+                    if Config.page == SettingsPage.capture: CaptureSettings { }
+                    if Config.page == SettingsPage.saving: SavingSettings { }
+                    if Config.page == SettingsPage.performance: PerformanceSettings { }
+                    if Config.page == SettingsPage.shortcuts: ShortcutSettings { }
+                    if Config.page == SettingsPage.about: AboutSettings { }
+                }
+            }
+        }
+    }
+}
+
+export component ResetSettingsDialog inherits ConfirmationDialog {
+    heading: @tr("Khôi phục cài đặt mặc định?");
+    detail: @tr("Khôi phục các tuỳ chọn mặc định. Ảnh đã chụp và ngôn ngữ hiện tại được giữ nguyên.");
+    confirm-label: @tr("Khôi phục");
+    icon: @image-url("../../../assets/icons/reset.svg");
+}

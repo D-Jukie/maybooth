@@ -1,0 +1,68 @@
+{
+  "id": "noel-cay-thong",
+  "name": "Thông Xanh Đêm Đông",
+  "name_en": "Winter pine",
+  "category": "noel",
+  "background": {
+    "type": "gradient",
+    "from": "#133d2e",
+    "to": "#0a2119",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.018,
+    "border_width": 0.007,
+    "border_color": "#e8c474",
+    "shadow": 0.3
+  },
+  "decorations": [
+    {
+      "svg": "pine-holly.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.36,
+      "dx": 0.14,
+      "dy": 0.065,
+      "rotation": 0,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "pine-holly.svg",
+      "anchor": "canvas-top-right",
+      "size": 0.36,
+      "dx": -0.14,
+      "dy": 0.065,
+      "rotation": 0,
+      "flip": true,
+      "layer": "over"
+    },
+    {
+      "svg": "bauble.svg",
+      "anchor": "slot-bottom-right",
+      "slots": "odd",
+      "size": 0.15,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 10,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "bauble-gold.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -8,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Giáng Sinh An Lành",
+    "color": "#f5dca0",
+    "font": "display",
+    "date": true
+  }
+}

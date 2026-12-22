@@ -1,0 +1,62 @@
+import { Action, Label } from "controls.slint";
+import { Theme } from "../tokens.slint";
+
+// Dòng chỉ chứa nút hay danh sách: nút tự sáng khi rê chuột, dòng thì không (bấm vào dòng không có tác dụng).
+export component SettingRow inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    min-height: 52px;
+    preferred-height: max(52px, row.preferred-height);
+    row := HorizontalLayout {
+        width: root.width;
+        height: max(36px, self.preferred-height);
+        spacing: Theme.s-4;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Theme.s-1;
+            Label { text: root.label; font-weight: 500; wrap: word-wrap; }
+            if root.detail != "": Label {
+                text: root.detail; color: Theme.text-2; wrap: char-wrap;
+            }
+        }
+        @children
+    }
+}
+
+export component SettingsCard inherits Rectangle {
+    background: Theme.surface;
+    border-color: Theme.line;
+    border-width: 1px;
+    border-radius: Theme.r-m;
+    VerticalLayout {
+        padding: Theme.s-4;
+        spacing: 0px;
+        @children
+    }
+}
+
+export component SettingDivider inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+export component ChoiceGroup inherits HorizontalLayout {
+    in property <string> label;
+    in property <[string]> options;
+    in property <int> selected;
+    in property <length> option-width: 56px;
+    callback choose(int);
+    accessible-role: groupbox;
+    accessible-label: label;
+    spacing: Theme.s-1;
+    alignment: end;
+    for option[i] in root.options: Action {
+        min-width: root.option-width;
+        height: 36px;
+        selectable: true;
+        label: option;
+        active: i == root.selected;
+        clicked => { root.choose(i); }
+    }
+}

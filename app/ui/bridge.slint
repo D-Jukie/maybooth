@@ -1,0 +1,371 @@
+// ============================================================================
+//  HỢP ĐỒNG UI <-> ENGINE.  Chủ sở hữu: Claude (engine).
+//  UI chỉ ĐỌC model/property và GỌI callback. Không đặt logic xử lý ảnh ở UI.
+//  Cần thêm trường? Ghi vào docs/UI-REQUESTS.md, đừng tự sửa file này.
+// ============================================================================
+
+export enum Screen { booth, editor, library, settings }
+export enum SettingsPage { general, camera, capture, saving, performance, shortcuts, about }
+export enum CameraState { starting, live, no-camera, error }
+
+/// Một thanh trượt. UI vẽ hoàn toàn theo dữ liệu, không hard-code danh sách.
+export struct ParamInfo {
+    key: string,
+    label: string,
+    /// "skin" | "shape" | "makeup" | "color" | "detail" | "background"
+    group: string,
+    value: float,
+    /// min = 0 => thanh 1 chiều; min < 0 => thanh 2 chiều, gốc ở giữa
+    min: float,
+    max: float,
+    default-value: float,
+}
+
+export struct FilterInfo { id: string, name: string, category: string, thumb: image }
+export struct FrameInfo { id: string, name: string, category: string, thumb: image }
+export struct StickerInfo { id: string, name: string, category: string, thumb: image }
+export struct ArInfo { id: string, name: string, thumb: image }
+/// guide: nét vẽ dáng nền trong suốt, khung vuông. thumb: hình minh hoạ.
+export struct PoseInfo { id: string, name: string, people: int, tip: string, thumb: image, guide: image }
+export struct CategoryInfo { id: string, name: string }
+
+/// cols x rows ô ảnh; aspect = rộng/cao của cả tấm ghép
+export struct LayoutInfo { id: string, name: string, cols: int, rows: int, shots: int, aspect: float }
+
+/// Một ảnh đã lưu trong thư mục. thumb rỗng (width = 0) = đang tải.
+export struct PhotoInfo {
+    uid: int, name: string,
+    date: string,       // "22.12.2026"
+    time: string,       // "19:01"
+    size: string,       // "4,2 MB"
+    pixels: string,     // "1200×3600"
+    aspect: float,      // rộng / cao
+    thumb: image,
+    selected: bool,     // đang được chọn (chế độ chọn nhiều)
+}
+/// Một hàng của lưới ảnh: title khác rỗng = hàng tiêu đề nhóm ("Hôm nay"), khi đó photos rỗng.
+/// Ở hàng tiêu đề: selected = số ảnh đang chọn trong nhóm (== count là chọn hết), group = mã để gọi select-photo-group.
+export struct PhotoRow { title: string, count: int, photos: [PhotoInfo], selected: int, group: int }
+/// Ảnh nền tự tải lên. thumb khoảng 16:10, đã cắt giữa.
+export struct BackdropInfo { id: string, thumb: image }
+/// Một ngày có ảnh, dùng cho danh sách "Chọn theo ngày" (có ở mọi kiểu sắp xếp).
+export struct PhotoDay { label: string, count: int, selected: int }
+
+export struct ShotInfo { image: image, ready: bool }
+
+/// Sticker đã đặt lên tấm ghép. x,y = tâm, chuẩn hoá 0..1 theo tấm ghép.
+/// size = bề rộng sticker / bề rộng tấm ghép. rotation = độ.
+export struct PlacedSticker {
+    uid: int, image: image, x: float, y: float, size: float, rotation: float,
+    /// cao / rộng của ảnh sticker
+    ratio: float,
+}
+
+export global Booth {
+    in-out property <Screen> screen: Screen.booth;
+
+    // ---- Khởi động
+    /// true = phủ màn chờ kín cửa sổ, chặn mọi thao tác. Engine tắt khi máy ảnh đã có hình đẹp (hoặc biết chắc là không có).
+    in property <bool> loading: false;
+    in property <string> loading-text;          // "Đang chuẩn bị AI…"
+    in property <float> loading-progress: 0;    // 0..1, tăng theo bậc: UI tự làm mượt
+
+    // ---- Thoát
+    in property <bool> exit-asking: false;      // true = hiện hộp hỏi trước khi thoát
+    in property <bool> exit-unsaved: false;     // tấm ghép đang làm chưa lưu => hộp hỏi nói rõ điều này
+    callback confirm-exit();                    // thoát ngay (không lưu nếu exit-unsaved)
+    callback save-and-exit();                   // chỉ dùng khi exit-unsaved: lưu xong thì thoát, lưu lỗi thì ở lại và báo
+    in property <bool> exit-saving: false;      // đang lưu để thoát: khoá các nút, hiện "Đang lưu…"
+    callback cancel-exit();
+
+    // ---- camera -----------------------------------------------------------
+    in property <image> live-frame;             // texture GPU, đã lật gương + đã xử lý
+    in property <float> live-aspect: 1.7778;
+    in property <CameraState> camera-state: CameraState.starting;
+    in property <string> camera-message;
+    in property <[string]> cameras;
+    in-out property <int> camera-index: 0;
+    in property <[string]> camera-modes;        // "1920×1080 · 60 fps"
+    in-out property <int> camera-mode-index: 0;
+    in-out property <bool> mirror: true;
+    callback select-camera(int);
+    callback select-camera-mode(int);
+    callback toggle-mirror();
+    /// Góc xoay hình camera: 0 | 90 | 180 | 270. App tự xoay khi thấy mặt bị ngược; nút này để chỉnh tay.
+    in property <int> camera-rotation: 0;
+    callback rotate-camera();                   // xoay thêm 90°
+    callback open-image();                      // dùng ảnh có sẵn thay camera
+    callback back-to-camera();
+    in property <bool> using-still: false;
+
+    // ---- số đo ------------------------------------------------------------
+    in property <float> fps;
+    in property <float> latency-ms;             // từ lúc nhận khung đến lúc submit GPU
+    in property <float> ai-ms;
+    in property <float> ram-mb;
+    in property <int> face-count;
+    /// Số người đang được tự lấy nét; 0 = tính năng tắt hoặc chưa thấy ai. Luôn cập nhật (không phụ thuộc show-stats).
+    in property <int> focus-count;
+    in-out property <bool> show-stats: false;
+
+    // ---- chỉnh ảnh --------------------------------------------------------
+    in property <[ParamInfo]> params;
+    callback set-param(string, float);          // gọi liên tục khi kéo, engine rất nhanh
+    callback reset-group(string);
+    callback auto-beauty();                     // bộ thông số đẹp mặc định
+    /// Nhấn giữ để xem ảnh gốc
+    in-out property <bool> compare: false;
+    callback set-compare(bool);
+
+    /// Màu tự động theo môi trường. Tắt rồi bật lại thì engine trả về mức cũ. Mức nằm ở ParamInfo key "auto_env"
+    /// (nhóm "color"): UI ẩn thanh này khi auto-tone = false. "Đặt lại" và "Đẹp tự động" không đổi công tắc.
+    in property <bool> auto-tone: true;
+    callback toggle-auto-tone();
+    /// Nhận xét ánh sáng do AI phân tích, ví dụ "Ánh sáng yếu · hơi vàng". Rỗng = ẩn.
+    in property <string> scene-note;
+    /// ["Tự động", "Nữ", "Nam", "Không son phấn"]. Tự động = AI chọn riêng cho từng người trong khung.
+    in property <[string]> makeup-styles;
+    in property <int> makeup-style: 0;
+    callback select-makeup-style(int);
+
+    in property <[color]> lip-colors;
+    in-out property <int> lip-color-index: 0;
+    callback select-lip-color(int);
+
+    in property <[CategoryInfo]> filter-categories;
+    in property <string> filter-category: "all";
+    callback select-filter-category(string);    // engine lọc lại `filters`
+    in property <[FilterInfo]> filters;
+    in property <string> filter-id: "none";
+    callback select-filter(string);
+    in property <float> filter-strength: 1.0;   // 0..1
+    callback set-filter-strength(float);
+
+    in property <[ArInfo]> ar-items;            // phần tử đầu id = "none"
+    in property <string> ar-id: "none";
+    callback select-ar(string);
+
+    /// 0 = nền gốc, 1.. = màu nền thay thế
+    in property <[color]> background-colors;
+    in-out property <int> background-index: 0;
+    callback select-background(int);            // chọn màu thì bỏ ảnh nền đang chọn; background-index = -1 khi đang dùng ảnh nền
+    // Ảnh nền người dùng tải lên (app giữ bản sao riêng, xoá ở đây không đụng tới ảnh gốc). Mới thêm đứng trước.
+    in property <[BackdropInfo]> backdrops;
+    in property <string> backdrop-id;           // rỗng = không dùng ảnh nền
+    in property <bool> backdrop-busy: false;    // đang thêm ảnh
+    callback add-backdrops();                   // mở hộp chọn tệp (chọn được nhiều ảnh), thêm xong tự chọn ảnh đầu tiên
+    callback select-backdrop(string);           // bấm lại ảnh đang chọn = bỏ
+    callback remove-backdrop(string);
+
+    // ---- chụp -------------------------------------------------------------
+    in property <[LayoutInfo]> layouts;
+    in property <string> layout-id: "strip4";
+    callback select-layout(string);
+    in-out property <int> timer-seconds: 3;     // 0 | 3 | 5 | 10
+    /// tỉ lệ ô ảnh của layout hiện tại: UI vẽ khung ngắm (phần ngoài làm mờ)
+    in property <float> slot-aspect: 1.3333;
+    in property <bool> capturing: false;
+    in property <int> countdown: 0;             // >0: đang đếm ngược
+    in property <int> shot-index: 0;            // đang chụp tấm thứ mấy (từ 0)
+    in property <int> shot-total: 4;
+    in property <int> flash-tick: 0;            // tăng 1 mỗi lần bấm máy => chạy hiệu ứng flash
+    /// Tắt flash thì engine không tăng flash-tick nữa. UI chỉ vẽ nút.
+    in property <bool> flash-on: true;
+    callback toggle-flash();
+    /// Giơ dấu OK trước camera để bắt đầu đếm ngược. Chỉ có nghĩa khi có hẹn giờ:
+    /// timer-seconds == 0 hoặc using-still thì UI ẩn hẳn nút này.
+    in property <bool> gesture-on: false;
+    callback toggle-gesture();
+    in property <[ShotInfo]> shots;             // luôn đủ shot-total phần tử
+    callback start-capture();
+    callback cancel-capture();
+    callback retake-shot(int);                  // về booth chụp lại đúng 1 tấm
+
+    // ---- gợi ý tạo dáng -----------------------------------------------------
+    /// Bật thì UI phủ `pose.guide` lên vùng ô ảnh (canh đáy, giữ tỉ lệ vuông, image-fit contain) và hiện tên + mẹo.
+    in property <bool> pose-on: false;
+    callback toggle-pose();
+    in property <PoseInfo> pose;                // dáng đang gợi ý
+    in property <int> pose-people: 0;           // số người AI đang thấy; 0 = chưa thấy ai
+    in property <string> pose-hint;             // nhắc theo thời gian thực: "Lùi lại một chút"; rỗng = ẩn
+    in property <float> pose-match: 0;          // 0..1 mức khớp vị trí; >= 0.8 coi như đã đúng
+    /// Danh sách dáng hợp với số người hiện tại, để chọn tay.
+    in property <[PoseInfo]> poses;
+    callback select-pose(string);
+    callback next-pose();
+    callback previous-pose();
+
+    // ---- ghép & trang trí (Screen.editor) -----------------------------------
+    in property <image> composite;              // tấm ghép (chưa gồm sticker)
+    in property <float> composite-aspect: 0.3333;
+    in property <bool> composing: false;
+    /// Ở màn ghép, mọi callback chỉnh ảnh (set-param, select-filter, select-background, select-lip-color,
+    /// select-makeup-style, auto-beauty, reset-group...) áp dụng lại lên ẢNH ĐÃ CHỤP.
+    /// true khi engine đang xử lý lại ảnh gốc.
+    in property <bool> reprocessing: false;
+    in property <[CategoryInfo]> frame-categories;
+    in property <string> frame-category: "all";
+    callback select-frame-category(string);
+    in property <[FrameInfo]> frames;
+    in property <string> frame-id: "white";
+    callback select-frame(string);
+    in-out property <bool> show-date: true;
+    callback set-show-date(bool);
+    in-out property <string> caption;
+    callback set-caption(string);
+
+    in property <[CategoryInfo]> sticker-categories;
+    in property <string> sticker-category: "all";
+    callback select-sticker-category(string);
+    in property <[StickerInfo]> stickers;
+    in property <[PlacedSticker]> placed;
+    in-out property <int> selected-sticker: -1; // uid, -1 = không chọn
+    callback add-sticker(string);               // engine đặt vào giữa rồi chọn nó
+    callback transform-sticker(int, float, float, float, float); // uid,x,y,size,rotation
+    callback remove-sticker(int);
+    callback clear-stickers();
+
+    // ---- thư viện ảnh đã chụp (Screen.library) --------------------------------
+    callback open-library();                    // từ booth hoặc editor; engine đổi screen
+    callback close-library();                   // về đúng màn trước đó
+    /// Các hàng đã sắp xếp và chia nhóm. Vẽ bằng ListView để chỉ dựng hàng đang thấy.
+    in property <[PhotoRow]> photo-rows;
+    /// UI báo số cột vừa với bề rộng; engine chia lại hàng.
+    callback set-photo-columns(int);
+    /// UI gọi trong `init` và mỗi khi uid của ô đổi; engine tải ảnh nhỏ rồi cập nhật thumb.
+    callback need-photo-thumb(int);
+    in property <int> photo-count: 0;
+    in property <string> photo-summary;         // "8 ảnh · 34 MB"
+    in property <bool> photo-scanning: false;
+    in property <[string]> photo-sorts;         // ["Ngày chụp", "Giờ trong ngày", "Dung lượng", "Kích thước", "Tên"]
+    in property <int> photo-sort: 0;
+    callback select-photo-sort(int);
+    in property <bool> photo-descending: true;
+    callback toggle-photo-order();
+    /// Xem lớn ngay trong app.
+    in property <bool> photo-open: false;
+    in property <PhotoInfo> photo;              // ảnh đang xem
+    in property <int> photo-position: 0;        // thứ tự từ 1 trong danh sách đã sắp xếp
+    in property <image> photo-view;             // hiện ảnh nhỏ trước, rồi thay bằng ảnh đủ nét
+    in property <bool> photo-loading: false;
+    callback open-photo(int);                   // uid
+    callback close-photo();
+    callback next-photo();
+    callback previous-photo();
+    callback copy-photo();                      // ảnh đang xem vào clipboard
+    /// Chuyển tệp vào Thùng rác (uid). UI PHẢI hỏi lại trước khi gọi. Đang xem lớn thì engine tự sang ảnh kế.
+    callback delete-photo(int);
+    // ---- Chọn nhiều ảnh
+    in property <bool> photo-selecting: false;
+    callback set-photo-selecting(bool);         // tắt thì bỏ chọn hết
+    callback select-photo(int);                 // uid: chọn/bỏ chọn; tự bật chế độ chọn nếu đang tắt
+    callback select-photo-range(int);           // uid: Shift+bấm, chọn cả dãy từ ảnh vừa bấm trước đó
+    callback select-photo-group(int);           // PhotoRow.group: chọn hết nhóm, đang chọn hết thì bỏ
+    in property <[PhotoDay]> photo-days;        // mới nhất trước
+    callback select-photo-day(int);             // chỉ mục trong photo-days: chọn hết ngày đó, đang chọn hết thì bỏ
+    callback select-all-photos();               // chọn tất cả; đang chọn hết thì bỏ
+    in property <int> photo-selected: 0;        // số ảnh đang chọn; == photo-count là chọn hết
+    in property <string> photo-selected-text;   // "3 ảnh · 12 MB"
+    callback delete-selected-photos();          // UI phải hỏi lại trước
+    callback copy-selected-photos();            // chép các tệp vào clipboard để dán sang nơi khác
+    in property <bool> photo-deleting: false;   // đang chuyển vào Thùng rác
+    callback reveal-photo();                    // mở Explorer, chọn sẵn tệp này
+
+    // ---- xuất -------------------------------------------------------------
+    callback save();                            // lưu vào Config.photo-dir theo Config.photo-format
+    callback copy-to-clipboard();
+    callback open-folder();
+    callback new-session();                     // xoá ảnh, về booth
+    in property <bool> saving: false;
+    in property <string> toast;                 // rỗng = ẩn
+    in property <bool> toast-error: false;
+}
+
+/// Một dòng "nhãn — giá trị" (thông tin máy).
+export struct FactInfo { label: string, value: string }
+/// Một thành phần bên thứ ba: tên, dùng để làm gì, giấy phép.
+export struct CreditInfo { name: string, role: string, license: string }
+
+/// Đánh giá cấu hình. Mức: 3 rất tốt, 2 tốt, 1 dùng được, 0 chưa đủ.
+export enum CheckState { none, running, done }
+/// id: "cpu" | "gpu" | "ram" | "camera" | "disk" (để chọn biểu tượng). value = máy đang có, need = mức nên có, note = kết quả đo (có thể rỗng).
+export struct CheckItem { id: string, name: string, value: string, need: string, note: string, level: int }
+/// Gợi ý để chạy mượt hơn. action rỗng = chỉ là lời khuyên, không có nút.
+export struct CheckTip { id: string, text: string, action: string }
+
+/// Một phím tắt. fixed = không đổi được (Esc, mũi tên, phím số chọn thẻ). custom = đang khác mặc định.
+export struct ShortcutInfo { id: string, label: string, keys: string, fixed: bool, custom: bool }
+export struct ShortcutSection { title: string, items: [ShortcutInfo] }
+
+/// Màn Cài đặt. Mọi thay đổi áp dụng và lưu ngay, không có nút "Lưu".
+/// Những mục đã có sẵn ở Booth (camera, chế độ, gương, xoay, hẹn giờ, flash, dấu OK, gợi ý dáng, màu tự động,
+/// bảng số đo, fps/độ trễ/AI/RAM, open-folder) thì dùng lại đúng property và callback của Booth.
+export global Config {
+    in-out property <SettingsPage> page: SettingsPage.general;   // UI tự đổi; engine cũng đọc để biết lúc nào cần hình trực tiếp
+    callback open-settings();                   // từ booth hoặc editor; engine đổi screen, giữ nguyên page đang mở
+    callback close-settings();                  // về đúng màn trước đó
+
+    // ---- Chung
+    in property <[string]> languages;           // ["Tiếng Việt", "English"], luôn viết bằng chính tiếng đó
+    in property <int> language: 0;
+    callback select-language(int);              // đổi ngay, không cần mở lại app
+    callback reset-all();                       // UI phải hỏi lại trước khi gọi; không xoá ảnh, giữ ngôn ngữ
+
+    // ---- Chụp
+    in property <bool> sound-on: true;          // bíp đếm ngược + tiếng chụp
+    callback toggle-sound();                    // khi vừa bật, engine phát thử một tiếng
+
+    // ---- Lưu ảnh
+    in property <string> photo-dir;             // đường dẫn đầy đủ, có thể dài: cắt bớt ở giữa hoặc cuối
+    in property <bool> photo-dir-custom: false; // true = đang khác mặc định => hiện nút "Về mặc định"
+    callback pick-photo-dir();                  // mở hộp chọn thư mục của Windows
+    callback reset-photo-dir();
+    in property <string> free-space;            // "Còn trống 512 GB"; rỗng = không đọc được
+    in property <bool> free-space-low: false;   // true = sắp hết chỗ, tô màu cảnh báo
+    in property <int> photo-format: 0;          // 0 = PNG, 1 = JPG
+    callback select-photo-format(int);
+    in property <float> jpg-quality: 92;        // 60..100, chỉ hiện khi photo-format == 1
+    callback set-jpg-quality(float);
+    in property <bool> save-singles: false;     // lưu thêm từng tấm lẻ
+    callback toggle-save-singles();
+    in property <bool> auto-save: false;        // tự lưu ngay khi ghép xong
+    callback toggle-auto-save();
+
+    // ---- Đánh giá cấu hình (trang Hiệu năng)
+    in property <CheckState> check-state: CheckState.none;
+    in property <float> check-progress: 0;      // 0..1 khi running
+    in property <string> check-step;            // "Đang đo card đồ hoạ"
+    in property <int> check-level: 0;           // 0..3
+    in property <string> check-title;           // "Máy của bạn chạy rất mượt"
+    in property <string> check-detail;          // "Xử lý được khoảng 140 hình/giây ở 1080p với 2 người, bật mọi hiệu ứng"
+    in property <string> check-when;            // "Đo lúc 23:50, 22.12.2026"
+    in property <[CheckItem]> check-items;
+    in property <[CheckTip]> check-tips;        // rỗng = không cần chỉnh gì thêm
+    callback start-check();                     // khoảng 5 giây, hình camera tạm dừng trong lúc đo
+    callback cancel-check();
+    callback apply-tip(string);                 // CheckTip.id; engine áp dụng rồi tự cập nhật danh sách
+
+    // ---- Phím tắt
+    in property <[ShortcutSection]> shortcuts;
+    in property <bool> shortcuts-custom: false; // có phím nào khác mặc định => hiện nút "Về mặc định"
+    in-out property <string> recording;         // id đang chờ bấm phím mới; rỗng = không. UI đặt khi bấm "Đổi", engine xoá khi gán xong
+    in-out property <string> shortcut-error;    // phím bị trùng hoặc không dùng được; vẫn chờ phím khác
+    /// Đang recording: chuyển MỌI lần bấm phím (trừ Esc = huỷ) vào đây. Phím bổ trợ bấm một mình thì engine bỏ qua.
+    callback assign-shortcut(string, bool, bool, bool);         // e.text, control, alt, shift
+    callback reset-shortcut(string);
+    callback reset-shortcuts();
+    /// Tra phím: trả về id của hành động ứng với màn đang mở, hoặc "".
+    /// early = true khi gọi từ capture-key-pressed (chỉ khớp phím có Ctrl/Alt hoặc F1–F12, để không cướp phím của ô nhập chữ);
+    /// early = false khi gọi từ key-pressed (khớp các phím còn lại).
+    callback find-shortcut(Screen, string, bool, bool, bool, bool) -> string;   // màn, e.text, control, alt, shift, early
+    in property <string> settings-keys: "Ctrl+,";   // để ghép vào chú thích nút
+    in property <string> stats-keys: "F3";
+
+    // ---- Thông tin
+    in property <string> version: "1.0.0";
+    in property <string> build-date;            // "22.12.2026"
+    in property <[FactInfo]> facts;             // Thông tin máy của người dùng: Windows, CPU, card đồ hoạ, RAM, bo mạch, màn hình, ổ lưu ảnh, camera
+    callback copy-info();                       // engine tự báo bằng toast
+    callback open-log-folder();
+    in property <[CreditInfo]> credits;         // Slint, ONNX Runtime, model AI, phông chữ
+}

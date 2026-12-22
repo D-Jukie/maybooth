@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+<defs>
+        <radialGradient id="hds" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="#fff2f7"/><stop offset="55%" stop-color="#ff9ab8"/><stop offset="100%" stop-color="#e34471"/></radialGradient>
+      </defs>
+      <g transform="translate(60,60)" fill="#ffffff" stroke="#ffffff" stroke-width="10">
+        <ellipse cx="0" cy="-24" rx="16" ry="22"/><ellipse cx="23" cy="-7" rx="16" ry="22" transform="rotate(72 23 -7)"/>
+        <ellipse cx="14" cy="20" rx="16" ry="22" transform="rotate(144 14 20)"/><ellipse cx="-14" cy="20" rx="16" ry="22" transform="rotate(216 -14 20)"/>
+        <ellipse cx="-23" cy="-7" rx="16" ry="22" transform="rotate(288 -23 -7)"/>
+      </g>
+      <g transform="translate(60,60)">
+        <ellipse cx="0" cy="-24" rx="16" ry="22" fill="url(#hds)"/>
+        <ellipse cx="23" cy="-7" rx="16" ry="22" transform="rotate(72 23 -7)" fill="url(#hds)"/>
+        <ellipse cx="14" cy="20" rx="16" ry="22" transform="rotate(144 14 20)" fill="url(#hds)"/>
+        <ellipse cx="-14" cy="20" rx="16" ry="22" transform="rotate(216 -14 20)" fill="url(#hds)"/>
+        <ellipse cx="-23" cy="-7" rx="16" ry="22" transform="rotate(288 -23 -7)" fill="url(#hds)"/>
+        <circle cx="0" cy="0" r="9" fill="#c92858"/>
+        <circle cx="0" cy="-13" r="3" fill="#fff099"/><circle cx="12" cy="-4" r="3" fill="#fff099"/>
+        <circle cx="8" cy="11" r="3" fill="#fff099"/><circle cx="-8" cy="11" r="3" fill="#fff099"/><circle cx="-12" cy="-4" r="3" fill="#fff099"/>
+      </g>
+</svg>

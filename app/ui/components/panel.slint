@@ -1,0 +1,219 @@
+import { Theme } from "../tokens.slint";
+import { Booth } from "../bridge.slint";
+import { BackdropChoices } from "backdrops.slint";
+import { Label, Hit, Icon, Scale, Action, Switch } from "controls.slint";
+import { Gallery, Collection } from "gallery.slint";
+import { ScrollView } from "std-widgets.slint";
+
+export component Tabs inherits Rectangle {
+    in property <[string]> names;
+    in property <[image]> icons;
+    in-out property <int> current;
+    // Give the longer first label a little more space in the six-tab bar.
+    private property <length> extra: names.length == 6 ? Theme.s-3 : 0px;
+    private property <length> cell: (self.width - extra) / max(1, names.length);
+    height: 72px;
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+    for name[i] in names: Rectangle {
+        width: root.cell + (i == 0 ? root.extra : 0px);
+        x: i == 0 ? 0px : i * root.cell + root.extra;
+        private property <bool> active: root.current == i;
+        background: touch.hovered ? Theme.surface-hover : transparent;
+        Icon {
+            y: 13px; width: 22px; source: root.icons[i];
+            colorize: active ? Theme.accent : Theme.text-2;
+        }
+        Label {
+            y: 40px; height: 21px; width: 100%; text: name;
+            horizontal-alignment: center;
+            font-size: root.names.length > 4 && root.width < 355px ? Theme.t-xs : Theme.t-s;
+            color: active ? Theme.accent : Theme.text-2; font-weight: active ? 700 : 500;
+        }
+        if active: Rectangle {
+            width: parent.width - 12px; height: 3px; y: parent.height - self.height;
+            background: Theme.accent; border-radius: Theme.r-pill;
+        }
+        touch := Hit { label: name; clicked => { root.current = i; } }
+    }
+}
+
+component Note inherits Rectangle {
+    in property <image> icon;
+    in property <string> content;
+    height: max(40px, caption.preferred-height + Theme.s-4);
+    background: Theme.surface-2; border-radius: Theme.r-s;
+    Icon { x: Theme.s-3; width: 18px; source: root.icon; colorize: Theme.accent-2; }
+    caption := Label {
+        x: 40px; width: parent.width - self.x - Theme.s-2;
+        text: root.content; wrap: word-wrap;
+    }
+}
+
+component Styles inherits VerticalLayout {
+    spacing: Theme.s-2;
+    HorizontalLayout {
+        height: 24px; spacing: Theme.s-2;
+        Rectangle {
+            width: 20px;
+            Icon { source: @image-url("../../../assets/icons/heart-hand.svg"); colorize: Theme.accent; }
+        }
+        Label { text: @tr("Phong cách"); font-size: Theme.t-m; font-weight: 600; horizontal-stretch: 1; }
+    }
+    HorizontalLayout {
+        height: 38px; spacing: Theme.s-1;
+        for style[i] in Booth.makeup-styles: Action {
+            label: style; active: Booth.makeup-style == i;
+            type-size: root.width < 300px ? Theme.t-xs : Theme.t-s;
+            horizontal-stretch: 1;
+            clicked => { Booth.select-makeup-style(i); }
+        }
+    }
+}
+
+component Swatches inherits VerticalLayout {
+    in property <bool> backdrop;
+    private property <[color]> colors: backdrop ? Booth.background-colors : Booth.lip-colors;
+    private property <int> columns: max(1, floor(self.width / 40px));
+    spacing: Theme.s-2;
+    Rectangle {
+        height: 30px + ceil(root.colors.length / root.columns) * 42px;
+        Label { x: 2px; y: 0; height: 26px; text: root.backdrop ? @tr("Nền thay thế") : @tr("Màu son"); }
+        for shade[i] in root.colors: Rectangle {
+            x: mod(i, root.columns) * 40px; y: 30px + floor(i / root.columns) * 42px;
+            width: 38px; height: 38px;
+            border-radius: Theme.r-pill;
+            border-width: 2px;
+            border-color: (root.backdrop ? Booth.background-index : Booth.lip-color-index) == i ?
+                Theme.accent : area.hovered ? Theme.line-strong : transparent;
+            Rectangle {
+                width: 28px; height: 28px; border-radius: Theme.r-pill;
+                background: root.backdrop && i == 0 ? Theme.surface-2 : shade;
+                if root.backdrop && i == 0: Icon { source: @image-url("../../../assets/icons/close.svg"); }
+            }
+            area := Hit {
+                selectable: true;
+                checked: (root.backdrop ? Booth.background-index : Booth.lip-color-index) == i;
+                label: root.backdrop && i == 0 ? @tr("Nền gốc") : (root.backdrop ? @tr("Màu nền {}", i + 1) : @tr("Màu son {}", i + 1));
+                clicked => {
+                    if root.backdrop {
+                        Booth.background-index = i;
+                        Booth.select-background(i);
+                    } else {
+                        Booth.lip-color-index = i;
+                        Booth.select-lip-color(i);
+                    }
+                }
+            }
+        }
+    }
+    if root.backdrop: BackdropChoices {}
+}
+
+component Group inherits VerticalLayout {
+    in property <string> group;
+    in property <string> title;
+    in property <image> icon;
+    HorizontalLayout {
+        height: 44px; spacing: Theme.s-2;
+        Rectangle { width: 20px; Icon { source: root.icon; colorize: Theme.accent; } }
+        Label { text: root.title; font-size: Theme.t-m; font-weight: 600; horizontal-stretch: 1; }
+        Action {
+            quiet: true; label: @tr("Đặt lại"); icon-size: 16px;
+            icon: @image-url("../../../assets/icons/undo.svg");
+            clicked => { Booth.reset-group(root.group); }
+        }
+    }
+    if group == "background": Swatches { backdrop: true; }
+    for param in Booth.params: Rectangle {
+        private property <bool> shown: param.group == root.group && (param.key != "auto_env" || Booth.auto-tone);
+        height: shown ? 60px : 0px;
+        if shown: Scale {
+            label: param.label; value: param.value; initial: param.default-value;
+            low: param.min; high: param.max;
+            adjusted(v) => { Booth.set-param(param.key, v); }
+        }
+    }
+    if group == "makeup": Swatches {}
+}
+
+export component Adjustments inherits Rectangle {
+    in-out property <int> tab;
+    in property <bool> editing;
+    private property <[string]> tools: [@tr("Làm đẹp"), @tr("Bộ lọc"), @tr("Màu"), @tr("Nền"), @tr("AR")];
+    private property <length> nav-height: editing ? 52px : 72px;
+    background: Theme.surface;
+    if !editing: Tabs {
+        y: 0; current <=> root.tab;
+        names: [@tr("Làm đẹp"), @tr("Bộ lọc"), @tr("Màu"), @tr("Nền"), @tr("AR"), @tr("Dáng")];
+        icons: [@image-url("../../../assets/icons/sparkles.svg"), @image-url("../../../assets/icons/palette.svg"),
+            @image-url("../../../assets/icons/sliders.svg"), @image-url("../../../assets/icons/blur.svg"),
+            @image-url("../../../assets/icons/glasses.svg"), @image-url("../../../assets/icons/pose.svg")];
+    }
+    if editing: HorizontalLayout {
+        y: Theme.s-4; height: 36px;
+        padding-left: Theme.s-3; padding-right: Theme.s-3; spacing: Theme.s-1;
+        for name[i] in root.tools: Action {
+            quiet: true; active: root.tab == i; label: name; horizontal-stretch: 1;
+            clicked => { root.tab = i; }
+        }
+    }
+    Rectangle {
+        y: root.nav-height + Theme.s-4; height: parent.height - self.y - Theme.s-3;
+        if root.tab == 0 || root.tab == 2 || root.tab == 3: ScrollView {
+            private property <int> section: root.tab;
+            changed section => { self.content-y = 0px; }
+            horizontal-scrollbar-policy: always-off;
+            content-width: self.visible-width;
+            content-height: groups.preferred-height;
+            groups := VerticalLayout {
+                x: 0; y: 0; width: parent.visible-width; height: self.preferred-height;
+                padding-left: Theme.s-4; padding-right: Theme.s-4; spacing: Theme.s-4;
+                if root.tab == 0: Action {
+                    height: 44px; label: @tr("Đẹp tự động"); primary: true;
+                    icon: @image-url("../../../assets/icons/wand.svg");
+                    clicked => { Booth.auto-beauty(); }
+                }
+                if root.tab == 0 && Booth.makeup-styles.length > 0: Styles {}
+                if root.tab == 0: Group { title: @tr("Làn da"); group: "skin"; icon: @image-url("../../../assets/icons/sparkles.svg"); }
+                if root.tab == 0: Group { title: @tr("Khuôn mặt"); group: "shape"; icon: @image-url("../../../assets/icons/face.svg"); }
+                if root.tab == 0: Group { title: @tr("Trang điểm"); group: "makeup"; icon: @image-url("../../../assets/icons/lips.svg"); }
+                if root.tab == 2: VerticalLayout {
+                    spacing: Theme.s-2;
+                    Switch {
+                        label: @tr("Màu tự động theo môi trường");
+                        checked: Booth.auto-tone;
+                        toggled => { Booth.toggle-auto-tone(); }
+                    }
+                    if Booth.auto-tone && Booth.scene-note != "": Note {
+                        icon: @image-url("../../../assets/icons/sun.svg"); content: Booth.scene-note;
+                    }
+                }
+                if root.tab == 2: Group { title: @tr("Ánh sáng và màu"); group: "color"; icon: @image-url("../../../assets/icons/palette.svg"); }
+                if root.tab == 2: Group { title: @tr("Chi tiết"); group: "detail"; icon: @image-url("../../../assets/icons/sliders.svg"); }
+                if root.tab == 3: Group { title: @tr("Phông nền"); group: "background"; icon: @image-url("../../../assets/icons/blur.svg"); }
+            }
+        }
+        if root.tab == 1: Rectangle {
+            private property <bool> strength: Booth.filter-id != "none";
+            Gallery { y: 0; height: parent.height - (strength ? 76px : 0px); kind: Collection.filters; }
+            if strength: Scale {
+                y: parent.height - 60px; width: parent.width - Theme.s-6;
+                label: @tr("Cường độ"); value: Booth.filter-strength; initial: 1;
+                adjusted(v) => { Booth.set-filter-strength(v); }
+            }
+        }
+        if root.tab == 4: Gallery { kind: Collection.ar; }
+        if !root.editing && root.tab == 5: Rectangle {
+            people := Note {
+                y: 0; width: parent.width - 2 * Theme.s-4;
+                icon: @image-url("../../../assets/icons/users.svg");
+                content: Booth.pose-people > 0 ? @tr("Đang thấy {} người", Booth.pose-people) : @tr("Chưa thấy ai, hiện dáng cho 1 người");
+            }
+            Gallery {
+                y: people.height + Theme.s-3; height: parent.height - self.y;
+                kind: Collection.poses;
+            }
+        }
+    }
+    Rectangle { x: 0; width: 1px; background: Theme.line; }
+}

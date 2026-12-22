@@ -1,0 +1,338 @@
+[
+  {
+    "id": "heart-gloss",
+    "name": "Tim bóng",
+    "name_en": "Glossy heart",
+    "category": "love",
+    "file": "love/heart-gloss.svg"
+  },
+  {
+    "id": "double-hearts",
+    "name": "Tim đôi",
+    "name_en": "Double hearts",
+    "category": "love",
+    "file": "love/double-hearts.svg"
+  },
+  {
+    "id": "cupid-arrow",
+    "name": "Mũi tên tình yêu",
+    "name_en": "Cupid's arrow",
+    "category": "love",
+    "file": "love/cupid-arrow.svg"
+  },
+  {
+    "id": "kiss-mark",
+    "name": "Nụ hôn son",
+    "name_en": "Lipstick kiss",
+    "category": "love",
+    "file": "love/kiss-mark.svg"
+  },
+  {
+    "id": "love-envelope",
+    "name": "Thư yêu",
+    "name_en": "Love letter",
+    "category": "love",
+    "file": "love/love-envelope.svg"
+  },
+  {
+    "id": "heart-wings",
+    "name": "Tim cánh thiên thần",
+    "name_en": "Winged heart",
+    "category": "love",
+    "file": "love/heart-wings.svg"
+  },
+  {
+    "id": "cat-paw",
+    "name": "Bàn chân mèo",
+    "name_en": "Cat paw",
+    "category": "cute",
+    "file": "cute/cat-paw.svg"
+  },
+  {
+    "id": "smiling-cloud",
+    "name": "Mây cười",
+    "name_en": "Happy cloud",
+    "category": "cute",
+    "file": "cute/smiling-cloud.svg"
+  },
+  {
+    "id": "rainbow-pastel",
+    "name": "Cầu vồng pastel",
+    "name_en": "Pastel rainbow",
+    "category": "cute",
+    "file": "cute/rainbow-pastel.svg"
+  },
+  {
+    "id": "sleepy-bear",
+    "name": "Gấu con",
+    "name_en": "Little bear",
+    "category": "cute",
+    "file": "cute/sleepy-bear.svg"
+  },
+  {
+    "id": "bunny-face",
+    "name": "Thỏ má hồng",
+    "name_en": "Blushing bunny",
+    "category": "cute",
+    "file": "cute/bunny-face.svg"
+  },
+  {
+    "id": "ribbon-pink",
+    "name": "Nơ ruy băng",
+    "name_en": "Pink ribbon",
+    "category": "cute",
+    "file": "cute/ribbon-pink.svg"
+  },
+  {
+    "id": "party-hat",
+    "name": "Mũ tiệc",
+    "name_en": "Party hat",
+    "category": "party",
+    "file": "party/party-hat.svg"
+  },
+  {
+    "id": "confetti-burst",
+    "name": "Pháo giấy",
+    "name_en": "Confetti pop",
+    "category": "party",
+    "file": "party/confetti-burst.svg"
+  },
+  {
+    "id": "disco-ball",
+    "name": "Quả cầu disco",
+    "name_en": "Disco ball",
+    "category": "party",
+    "file": "party/disco-ball.svg"
+  },
+  {
+    "id": "birthday-cupcake",
+    "name": "Bánh cupcake",
+    "name_en": "Birthday cupcake",
+    "category": "party",
+    "file": "party/birthday-cupcake.svg"
+  },
+  {
+    "id": "champagne-toast",
+    "name": "Cụng ly",
+    "name_en": "Cheers toast",
+    "category": "party",
+    "file": "party/champagne-toast.svg"
+  },
+  {
+    "id": "gold-crown",
+    "name": "Vương miện tiệc",
+    "name_en": "Party crown",
+    "category": "party",
+    "file": "party/gold-crown.svg"
+  },
+  {
+    "id": "lixi-red",
+    "name": "Bao lì xì",
+    "name_en": "Red lì xì packet",
+    "category": "tet",
+    "file": "tet/lixi-red.svg"
+  },
+  {
+    "id": "hoa-dao-sticker",
+    "name": "Hoa đào",
+    "name_en": "Peach blossom",
+    "category": "tet",
+    "file": "tet/hoa-dao-sticker.svg"
+  },
+  {
+    "id": "hoa-mai-sticker",
+    "name": "Hoa mai",
+    "name_en": "Apricot blossom",
+    "category": "tet",
+    "file": "tet/hoa-mai-sticker.svg"
+  },
+  {
+    "id": "banh-chung-cute",
+    "name": "Bánh chưng",
+    "name_en": "Bánh chưng",
+    "category": "tet",
+    "file": "tet/banh-chung-cute.svg"
+  },
+  {
+    "id": "tet-lantern",
+    "name": "Đèn lồng đỏ",
+    "name_en": "Tết red lantern",
+    "category": "tet",
+    "file": "tet/tet-lantern.svg"
+  },
+  {
+    "id": "gold-ingot",
+    "name": "Thỏi vàng",
+    "name_en": "Lucky gold ingot",
+    "category": "tet",
+    "file": "tet/gold-ingot.svg"
+  },
+  {
+    "id": "santa-hat",
+    "name": "Mũ Noel",
+    "name_en": "Santa hat",
+    "category": "noel",
+    "file": "noel/santa-hat.svg"
+  },
+  {
+    "id": "christmas-tree",
+    "name": "Cây thông",
+    "name_en": "Christmas tree",
+    "category": "noel",
+    "file": "noel/christmas-tree.svg"
+  },
+  {
+    "id": "snowman-cute",
+    "name": "Người tuyết",
+    "name_en": "Cute snowman",
+    "category": "noel",
+    "file": "noel/snowman-cute.svg"
+  },
+  {
+    "id": "candy-cane-bow",
+    "name": "Kẹo gậy nơ",
+    "name_en": "Candy cane",
+    "category": "noel",
+    "file": "noel/candy-cane-bow.svg"
+  },
+  {
+    "id": "reindeer-cute",
+    "name": "Tuần lộc mũi đỏ",
+    "name_en": "Red-nose reindeer",
+    "category": "noel",
+    "file": "noel/reindeer-cute.svg"
+  },
+  {
+    "id": "jingle-bell",
+    "name": "Chuông vàng",
+    "name_en": "Golden bell",
+    "category": "noel",
+    "file": "noel/jingle-bell.svg"
+  },
+  {
+    "id": "bubble-cloud",
+    "name": "Bong bóng mây",
+    "name_en": "Cloud bubble",
+    "category": "text-bubble",
+    "file": "text-bubble/bubble-cloud.svg"
+  },
+  {
+    "id": "bubble-heart",
+    "name": "Bong bóng tim",
+    "name_en": "Heart bubble",
+    "category": "text-bubble",
+    "file": "text-bubble/bubble-heart.svg"
+  },
+  {
+    "id": "bubble-shout",
+    "name": "Bong bóng chấm than",
+    "name_en": "Shout bubble",
+    "category": "text-bubble",
+    "file": "text-bubble/bubble-shout.svg"
+  },
+  {
+    "id": "bubble-dots",
+    "name": "Bong bóng ba chấm",
+    "name_en": "Typing bubble",
+    "category": "text-bubble",
+    "file": "text-bubble/bubble-dots.svg"
+  },
+  {
+    "id": "bubble-xoxo",
+    "name": "Bong bóng XO",
+    "name_en": "XOXO bubble",
+    "category": "text-bubble",
+    "file": "text-bubble/bubble-xoxo.svg"
+  },
+  {
+    "id": "bubble-spark",
+    "name": "Bong bóng lấp lánh",
+    "name_en": "Sparkle bubble",
+    "category": "text-bubble",
+    "file": "text-bubble/bubble-spark.svg"
+  },
+  {
+    "id": "star-twinkle",
+    "name": "Sao lấp lánh",
+    "name_en": "Twinkling star",
+    "category": "sparkle",
+    "file": "sparkle/star-twinkle.svg"
+  },
+  {
+    "id": "shooting-star",
+    "name": "Sao băng",
+    "name_en": "Shooting star",
+    "category": "sparkle",
+    "file": "sparkle/shooting-star.svg"
+  },
+  {
+    "id": "diamond-gem",
+    "name": "Kim cương",
+    "name_en": "Diamond gem",
+    "category": "sparkle",
+    "file": "sparkle/diamond-gem.svg"
+  },
+  {
+    "id": "crescent-moon",
+    "name": "Trăng lưỡi liềm",
+    "name_en": "Crescent moon",
+    "category": "sparkle",
+    "file": "sparkle/crescent-moon.svg"
+  },
+  {
+    "id": "prism-burst",
+    "name": "Ánh sáng đa sắc",
+    "name_en": "Prism light",
+    "category": "sparkle",
+    "file": "sparkle/prism-burst.svg"
+  },
+  {
+    "id": "glitter-cluster",
+    "name": "Chùm ánh sao",
+    "name_en": "Starlight cluster",
+    "category": "sparkle",
+    "file": "sparkle/glitter-cluster.svg"
+  },
+  {
+    "id": "boba-tea",
+    "name": "Trà sữa trân châu",
+    "name_en": "Boba milk tea",
+    "category": "food",
+    "file": "food/boba-tea.svg"
+  },
+  {
+    "id": "strawberry-cake",
+    "name": "Bánh dâu tây",
+    "name_en": "Strawberry cake",
+    "category": "food",
+    "file": "food/strawberry-cake.svg"
+  },
+  {
+    "id": "ice-cream-cone",
+    "name": "Kem ốc quế",
+    "name_en": "Ice cream cone",
+    "category": "food",
+    "file": "food/ice-cream-cone.svg"
+  },
+  {
+    "id": "donut-sprinkles",
+    "name": "Bánh donut hồng",
+    "name_en": "Pink donut",
+    "category": "food",
+    "file": "food/donut-sprinkles.svg"
+  },
+  {
+    "id": "cherries-gloss",
+    "name": "Đôi anh đào",
+    "name_en": "Sweet cherries",
+    "category": "food",
+    "file": "food/cherries-gloss.svg"
+  },
+  {
+    "id": "croissant-cute",
+    "name": "Bánh sừng bò",
+    "name_en": "Warm croissant",
+    "category": "food",
+    "file": "food/croissant-cute.svg"
+  }
+]

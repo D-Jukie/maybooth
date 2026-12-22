@@ -1,0 +1,68 @@
+{
+  "id": "valentine-hong-nhung",
+  "name": "Hoa Hồng Nhung",
+  "name_en": "Velvet roses",
+  "category": "valentine",
+  "background": {
+    "type": "gradient",
+    "from": "#fff0f3",
+    "to": "#f9d2dd",
+    "angle": 165
+  },
+  "slot": {
+    "radius": 0.022,
+    "border_width": 0.007,
+    "border_color": "#ffffff",
+    "shadow": 0.18
+  },
+  "decorations": [
+    {
+      "svg": "rose.svg",
+      "anchor": "canvas-top-left",
+      "size": 0.26,
+      "dx": 0.11,
+      "dy": 0.075,
+      "rotation": -12,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "gloss-heart.svg",
+      "anchor": "slot-top-right",
+      "slots": "odd",
+      "size": 0.16,
+      "dx": 0,
+      "dy": 0,
+      "rotation": 14,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "gloss-heart.svg",
+      "anchor": "slot-bottom-left",
+      "slots": "even",
+      "size": 0.15,
+      "dx": 0,
+      "dy": 0,
+      "rotation": -14,
+      "flip": false,
+      "layer": "over"
+    },
+    {
+      "svg": "rose.svg",
+      "anchor": "canvas-bottom-right",
+      "size": 0.14,
+      "dx": -0.11,
+      "dy": -0.072,
+      "rotation": 168,
+      "flip": false,
+      "layer": "over"
+    }
+  ],
+  "footer": {
+    "text": "Mãi Bên Nhau Nhé",
+    "color": "#8f1d38",
+    "font": "script",
+    "date": true
+  }
+}
