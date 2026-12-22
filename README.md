@@ -1,47 +1,60 @@
+<div align="center">
+
+<img src="assets/brand/app-icon.svg" width="96" alt="">
+
 # Mây Booth
 
-App chụp ảnh photobooth trên Windows: làm đẹp bằng AI, bộ lọc màu, khung lễ hội và sticker, tất cả ngay trên hình camera trực tiếp. Mọi thứ được xử lý trên máy, không gửi ảnh đi đâu. App chỉ dùng mạng để kiểm tra và tải bản mới, và bạn tắt được việc tự kiểm tra.
+Photobooth cho Windows: làm đẹp bằng AI, bộ lọc màu, AR và khung lễ hội ngay trên hình camera.
 
-Phiên bản hiện tại: **1.3.0**. Giao diện tiếng Việt và tiếng Anh.
+[![Phiên bản](https://img.shields.io/github/v/release/D-Jukie/maybooth?label=phi%C3%AAn%20b%E1%BA%A3n&color=ff6685)](https://github.com/D-Jukie/maybooth/releases/latest) [![Giấy phép MIT](https://img.shields.io/badge/gi%E1%BA%A5y%20ph%C3%A9p-MIT-ff6685)](LICENSE) ![Windows 10, 11](https://img.shields.io/badge/Windows-10%20%7C%2011-ff6685)
 
-## Tính năng chính
-- Làm đẹp, trang điểm và phụ kiện AR theo từng khuôn mặt; tự lấy nét theo số người.
-- Xoá phông, đổi màu nền hoặc dùng ảnh nền của bạn.
-- Bộ lọc màu, tự chỉnh màu theo ánh sáng xung quanh.
-- Gợi ý tạo dáng, chụp khi ra dấu OK, đếm ngược, đèn flash màn hình.
-- Ghép ảnh vào khung (Noel, Tết, Trung thu, sinh nhật...), thêm sticker và chữ.
-- Xem, sắp xếp và xoá ảnh đã chụp ngay trong app.
-- Đánh giá cấu hình máy và gợi ý cách chạy mượt hơn.
-- Báo có bản mới bằng chấm đỏ, tải và cài ngay trong app.
+[**Tải về**](https://github.com/D-Jukie/maybooth/releases/latest) · [English](README.en.md)
 
-## Yêu cầu
-Windows 10 hoặc 11 bản 64-bit, card đồ hoạ hỗ trợ DirectX 12 và một máy ảnh.
+<img src="docs/images/booth.webp" alt="Màn chụp với tai mèo AR trên hai khuôn mặt">
+
+</div>
+
+## Tính năng
+
+- **Làm đẹp theo từng người:** mịn da và trang điểm riêng cho mỗi khuôn mặt, tự lấy nét theo số người.
+- **34 bộ lọc màu**, tự chỉnh màu theo ánh sáng xung quanh.
+- **AR và nền:** tai mèo, kính, vương miện; xoá phông hoặc thay bằng ảnh của bạn.
+- **26 khung ảnh** cho Tết, Noel, Trung thu, sinh nhật, kèm nhãn dán và chữ.
+- **Chụp rảnh tay:** đặt hẹn giờ rồi ra dấu OK để bắt đầu đếm ngược, có gợi ý tạo dáng cho 1 đến 6 người.
+- **Riêng tư:** ảnh được xử lý trên máy, không gửi lên mạng.
+
+![Năm dải ảnh với khung Noel, Tết, sinh nhật, Valentine và Y2K](docs/images/strips.webp)
+
+![Màn ghép ảnh với khung Tết và nhãn dán](docs/images/editor.webp)
+
+## Cài đặt
+
+Tải tệp `.msi` ở [bản phát hành mới nhất](https://github.com/D-Jukie/maybooth/releases/latest) và mở lên, không cần quyền quản trị. Khi có bản mới, app sẽ báo để bạn tải và cài ngay trong app.
+
+Cần Windows 10 hoặc 11 64-bit (x86_64), card đồ hoạ hỗ trợ DirectX 12 và máy ảnh. Giao diện có tiếng Việt và tiếng Anh.
+
+> Bộ cài chưa có chứng chỉ ký số nên Windows SmartScreen có thể cảnh báo. Chọn **More info > Run anyway** để tiếp tục.
 
 ## Dựng từ mã nguồn
-Cần Rust `stable-x86_64-pc-windows-gnullvm` (đang dùng Rust 1.100.1) và [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw) (bản UCRT) trong `PATH`.
+
+Cần [rustup](https://rustup.rs) và [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases) bản `ucrt-x86_64`, thêm thư mục `bin` của nó vào `PATH`. Model AI và thư viện chạy kèm đã có sẵn trong kho.
 
 ```powershell
-cargo run --release -p photobooth                     # chạy thử
-cargo test --release                                  # kiểm thử
-.\scripts\package.ps1 -Name MayBooth-moi              # đóng gói vào dist\MayBooth-moi
-.\scripts\msi.ps1                                     # tạo dist\MayBooth-<phiên bản>.msi
-.\scripts\release.ps1                                 # đóng gói, tạo MSI và ký bản phát hành
+git clone https://github.com/D-Jukie/maybooth.git
+cd maybooth
+rustup toolchain install stable-x86_64-pc-windows-gnullvm
+$env:PATH = "$PWD\installer\vc;$env:PATH"
+cargo +stable-x86_64-pc-windows-gnullvm run --release -p photobooth
 ```
 
-`msi.ps1` tự tải WiX Toolset 3.14.1 vào `target\` ở lần chạy đầu.
+App viết bằng [Slint](https://slint.dev), [wgpu](https://wgpu.rs) và [ONNX Runtime](https://onnxruntime.ai). Xem [kiến trúc](docs/ARCHITECTURE.md) để biết cách tổ chức mã, đóng gói và phát hành.
 
-## Cấu trúc
-| Thư mục | Nội dung |
-|---|---|
-| `app/` | Ứng dụng và giao diện (Slint) |
-| `crates/pb-engine/` | Camera, AI, xử lý ảnh trên GPU (wgpu), ghép ảnh |
-| `crates/ui-preview/` | Xem thử và kiểm thử giao diện không cần camera |
-| `assets/` | Mô hình AI, khung, sticker, phụ kiện AR, dáng, phông chữ, biểu tượng |
-| `runtime/` | ONNX Runtime |
-| `installer/`, `scripts/` | Bộ cài MSI và lệnh đóng gói |
-| `docs/` | [Kiến trúc](docs/ARCHITECTURE.md), [tài nguyên](docs/ASSETS.md), [thiết kế](docs/DESIGN.md) |
+## Đóng góp
+
+Báo lỗi hoặc đề xuất tính năng ở [Issues](https://github.com/D-Jukie/maybooth/issues). Pull request luôn được chào đón.
 
 ## Giấy phép
-Mã nguồn phát hành theo [giấy phép MIT](LICENSE), © 2026 D-Jukie. Bạn được dùng, sửa và phát hành lại, kể cả để bán, miễn là giữ nguyên dòng bản quyền ghi tên tác giả và nội dung giấy phép.
 
-Các thành phần bên thứ ba (Slint, model AI, phông chữ, thư viện) giữ giấy phép riêng: [THIRD-PARTY.txt](THIRD-PARTY.txt).
+[MIT](LICENSE) © 2026 D-Jukie. Thành phần bên thứ ba giữ giấy phép riêng, xem [THIRD-PARTY.txt](THIRD-PARTY.txt).
+
+<sub>Người trong ảnh minh hoạ do AI tạo, từ bộ [SFHQ](https://github.com/SelfishGene/SFHQ-dataset) (MIT).</sub>
