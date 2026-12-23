@@ -6,6 +6,7 @@ mod effects;
 mod library;
 mod settings;
 mod shortcuts;
+mod tuning;
 mod update;
 
 use crate::store::Store;
@@ -106,6 +107,9 @@ pub struct App {
     camera_link: String,
     camera_gen: u64,
     turns: Arc<AtomicU8>,
+    tune: tuning::Tune,
+    /// Cỡ hình xem trước khi đang bị hạ cho kịp; None = đủ nét.
+    preview: Option<[u32; 2]>,
     /// Camera mà người dùng đã tự xoay tay: không tự xoay nữa.
     turned_by_hand: Option<String>,
     pub synthetic: bool,
@@ -310,7 +314,7 @@ fn prepare(gpu: &Gpu, root: &Path, store: &Store, step: impl Fn(&'static str, f3
     let machine = settings::Machine::read(gpu.adapter.get_info().name, &root.join("runtime"));
     step(tr("Đang chuẩn bị AI"), 0.4);
     let models = assets.join("models");
-    let paths = EnginePaths { assets, onnxruntime: root.join("runtime/onnxruntime.dll"), npu: store.npu && machine.npu.is_some() };
+    let paths = EnginePaths { assets, onnxruntime: root.join("runtime/onnxruntime.dll"), npu: store.npu && machine.npu.is_some(), preview_auto: store.preview_auto };
     let engine = Arc::new(Engine::start(gpu, paths, composer.clone(), store.settings(), Arc::new(Sink(Default::default())))?);
     engine.set_ar(more.ar.clone());
     step(tr("Đang mở máy ảnh"), 0.7);
@@ -347,6 +351,8 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
         camera_link: String::new(),
         camera_gen: 0,
         turns: Default::default(),
+        tune: Default::default(),
+        preview: None,
         turned_by_hand: None,
         synthetic: false,
         last_frame: Instant::now(),
@@ -446,10 +452,12 @@ pub fn shutdown() {
 fn wire(b: &Booth) {
     b.on_select_camera(|i| with_app(|a| a.select_camera(i as usize)));
     b.on_select_camera_mode(|i| with_app(|a| a.select_mode(i as usize)));
+    tuning::wire_aim(&b);
     b.on_toggle_mirror(|| with_app(|a| {
         let m = !a.engine.settings().mirror;
         a.set(|s| s.mirror = m);
         a.booth(|b| b.set_mirror(m));
+        a.show_aim();
     }));
     b.on_rotate_camera(|| with_app(|a| {
         a.turned_by_hand = Some(a.camera_link.clone());
@@ -754,6 +762,7 @@ impl App {
             b.set_ai_ms(self.stats.ai_ms);
             b.set_face_count(self.stats.faces as i32);
             b.set_ram_mb(pb_engine::memory_mb().0 as f32);
+            ui.global::<Config>().set_preview_size(self.preview.map(|[w, h]| format!("{w}×{h}")).unwrap_or_default().into());
         }
         if self.loading.is_some_and(|t| t.elapsed() > LOADING_MAX) {
             self.loaded(0);
@@ -853,6 +862,7 @@ impl App {
         let old = self.camera.take();
         let Some(dev) = self.devices.iter().find(|d| d.link == self.store.camera).or(self.devices.first()).cloned() else {
             self.camera_link.clear();
+            self.start_tuning();
             self.booth(|b| {
                 b.set_camera_state(CameraState::NoCamera);
                 b.set_camera_message("".into());
@@ -874,11 +884,12 @@ impl App {
         self.turns.store(self.store.turns.get(&dev.link).copied().unwrap_or(0) % 4, Relaxed);
         self.show_turns();
         let turns = self.turns.clone();
+        let tuning = self.start_tuning();
         let mb = self.engine.mailbox.clone();
         spawn("camera-open", move || {
             drop(old); // phải nhả thiết bị cũ trước khi mở
             mb.clear();
-            let c = Camera::open(dev.link, want, turns, mb, move |e| on_ui(move |a| a.camera_event(g, e)));
+            let c = Camera::open(dev.link, want, turns, tuning, mb, move |e| on_ui(move |a| a.camera_event(g, e)));
             on_ui(move |a| {
                 if a.camera_gen == g {
                     a.last_frame = Instant::now();
@@ -902,6 +913,8 @@ impl App {
                 self.modes = modes;
                 self.show_check();
             }
+            CameraEvent::Tuned { turn, dials } => self.tuned(turn, dials),
+            CameraEvent::Aimed(to) => self.aimed(to),
             CameraEvent::Failed(m) => self.camera_failed(m),
         }
     }
@@ -918,6 +931,7 @@ impl App {
     }
     fn show_turns(&self) {
         self.booth(|b| b.set_camera_rotation(self.turns.load(Relaxed) as i32 * 90));
+        self.show_aim();
     }
     fn turn_camera(&mut self, by: u8) {
         let k = (self.turns.load(Relaxed) + by) % 4;
@@ -963,6 +977,7 @@ impl App {
 
     fn show_frame(&mut self, tex: wgpu::Texture, stats: Stats) {
         self.stats = stats;
+        self.preview = stats.reduced.then(|| [tex.width(), tex.height()]);
         self.last_frame = Instant::now();
         let aspect = tex.width() as f32 / tex.height() as f32;
         let Ok(img) = Image::try_from(tex) else { return };

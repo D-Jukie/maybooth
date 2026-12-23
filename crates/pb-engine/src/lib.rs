@@ -14,9 +14,11 @@ pub mod lang;
 pub mod library;
 pub mod params;
 pub mod pose;
+pub mod preview;
 pub mod sound;
 pub mod sysinfo;
 pub mod tone;
+pub mod tuning;
 pub mod update;
 
 /// (working set, private bytes) của tiến trình, MB.

@@ -1,7 +1,7 @@
 import { EditorScreen } from "screens/editor.slint";
 import { Header } from "components/header.slint";
 import { PoseCard } from "components/pose-card.slint";
-import { BoothScreen } from "screens/booth.slint";
+import { BoothScreen, FramingPanel } from "screens/booth.slint";
 import { LibraryScreen, DeletePhotoDialog } from "screens/library.slint";
 import { SettingsScreen, ResetSettingsDialog } from "screens/settings.slint";
 import { Booth, Config, Screen, CameraState, Effects } from "bridge.slint";
@@ -78,6 +78,11 @@ export component AppWindow inherits Window {
     default-font-size: Theme.t-s;
     private property <Screen> active-screen: Booth.screen;
     private property <bool> in-booth: Booth.screen == Screen.booth;
+    private property <bool> framing;
+    private property <bool> can-frame: in-booth && !Booth.capturing && !Booth.using-still
+        && Booth.camera-state == CameraState.live && (Booth.aim-available || Booth.zoom-available)
+        && !root.asking-exit && !root.effects-open && !Booth.loading;
+    changed can-frame => { if (!self.can-frame) { self.framing = false; } }
     private property <bool> editing: Booth.screen == Screen.editor;
     private property <bool> in-library: Booth.screen == Screen.library;
     private property <bool> in-settings: Booth.screen == Screen.settings;
@@ -185,6 +190,10 @@ export component AppWindow inherits Window {
     keys := FocusScope {
         focus-on-tab-navigation: false;
         capture-key-pressed(e) => {
+            if (root.framing) {
+                if (e.text == Key.Escape) { root.framing = false; keys.focus(); return accept; }
+                if (e.text == " " || e.text == Key.Return) { return reject; }
+            }
             if (root.showing-loading || Booth.loading) { return accept; }
             if (root.asking-exit) {
                 if (Booth.exit-saving) { return accept; }
@@ -261,6 +270,8 @@ export component AppWindow inherits Window {
         Rectangle {
             y: bar.height; height: parent.height - self.y;
             if root.in-booth: BoothScreen {
+                framing: root.framing;
+                adjust => { root.framing = root.can-frame && !root.framing; }
                 tab <=> root.tab;
                 StageOverlay {}
             }
@@ -287,6 +298,10 @@ export component AppWindow inherits Window {
             enabled: !root.asking-exit && !root.showing-loading;
             clicked => { root.clear-recording(); }
             scroll-event(e) => { root.clear-recording(); return reject; }
+        }
+        FramingPanel {
+            opened: root.framing && root.can-frame;
+            close => { root.framing = false; keys.focus(); }
         }
         if root.confirming-delete: DeletePhotoDialog {
             item-name: root.delete-name;

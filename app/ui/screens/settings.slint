@@ -106,6 +106,54 @@ component CameraSettings inherits VerticalLayout {
             }
         }
     }
+    if !Booth.using-still && Booth.camera-state == CameraState.live && Config.tune-ready: VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("CHỈNH MÁY ẢNH"); }
+        SettingsCard {
+            if !Config.flicker-available && !Config.exposure-available && !Config.focus-available: Label {
+                text: @tr("Máy ảnh này không cho chỉnh sáng, nét và chống nhấp nháy từ ứng dụng.");
+                color: Theme.text-2; wrap: word-wrap;
+            }
+            if Config.flicker-available: SettingRow {
+                label: @tr("Chống nhấp nháy đèn");
+                ChoiceGroup {
+                    label: @tr("Chống nhấp nháy đèn");
+                    options: Config.flicker-modes; selected: Config.flicker-mode;
+                    choose(i) => { Config.select-flicker(i); }
+                }
+            }
+            if Config.exposure-available && Config.flicker-available: SettingDivider {}
+            if Config.exposure-available: Switch {
+                flat: true;
+                label: @tr("Khoá sáng");
+                detail: @tr("Giữ nguyên độ sáng, không tự đổi giữa các tấm");
+                checked: Config.exposure-locked;
+                toggled => { Config.toggle-exposure-lock(); }
+            }
+            if Config.exposure-available && Config.exposure-locked: Scale {
+                label: @tr("Độ sáng");
+                low: Config.exposure-min; high: Config.exposure-max; step: Config.exposure-step;
+                value: Config.exposure-value; value-text: Config.exposure-text;
+                initial: Config.exposure-value;
+                adjusted(v) => { Config.set-exposure(v); }
+            }
+            if Config.focus-available && (Config.flicker-available || Config.exposure-available): SettingDivider {}
+            if Config.focus-available: Switch {
+                flat: true;
+                label: @tr("Khoá nét");
+                detail: @tr("Giữ khoảng lấy nét của ống kính, tránh bị mờ khi có người đi qua");
+                checked: Config.focus-locked;
+                toggled => { Config.toggle-focus-lock(); }
+            }
+            if Config.focus-available && Config.focus-locked: Scale {
+                label: @tr("Khoảng lấy nét");
+                low: Config.focus-min; high: Config.focus-max; step: Config.focus-step;
+                value: Config.focus-value; value-text: Config.focus-text;
+                initial: Config.focus-value;
+                adjusted(v) => { Config.set-focus(v); }
+            }
+        }
+    }
 }
 
 component CaptureSettings inherits VerticalLayout {
@@ -277,6 +325,15 @@ component PerformanceSettings inherits VerticalLayout {
         spacing: Theme.s-2;
         GroupTitle { text: @tr("HIỂN THỊ"); }
         SettingsCard {
+            Switch {
+                flat: true;
+                label: @tr("Tự giảm độ nét khi xem trước");
+                detail: Config.preview-size == "" ? @tr("Khi máy vẽ không kịp. Ảnh chụp luôn giữ đủ độ nét")
+                    : @tr("Đang xem ở {}. Ảnh chụp vẫn giữ đủ độ nét", Config.preview-size);
+                checked: Config.preview-auto;
+                toggled => { Config.toggle-preview-auto(); }
+            }
+            SettingDivider {}
             Switch {
                 flat: true;
                 key-hint: Config.stats-keys;

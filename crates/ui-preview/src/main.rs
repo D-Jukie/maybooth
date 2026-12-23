@@ -557,6 +557,25 @@ fn settings_previews(
     for (lang, code) in [("", "vi"), ("en", "en")] {
         slint::select_bundled_translation(lang)?;
         populate_settings(ui, code == "en");
+        c.set_tune_ready(true);
+        c.set_flicker_available(true);
+        c.set_flicker_modes(model([
+            (if code == "en" { "Auto (50 Hz)" } else { "Tự động (50 Hz)" }).into(),
+            "50 Hz".into(), "60 Hz".into(),
+        ]));
+        c.set_exposure_available(true);
+        c.set_exposure_locked(true);
+        c.set_exposure_min(-12.);
+        c.set_exposure_max(-1.);
+        c.set_exposure_value(-6.);
+        c.set_exposure_text((if code == "en" { "1/60 s" } else { "1/60 giây" }).into());
+        c.set_focus_available(true);
+        c.set_focus_locked(true);
+        c.set_focus_max(100.);
+        c.set_focus_step(5.);
+        c.set_focus_value(35.);
+        c.set_focus_text("35%".into());
+        c.set_preview_size("1280×720".into());
         b.set_screen(Screen::Settings);
         for (page, name) in [
             (SettingsPage::General, "general"),
@@ -569,6 +588,18 @@ fn settings_previews(
         ] {
             c.set_page(page);
             snapshot(&format!("settings-{name}-{code}"))?;
+            if matches!(page, SettingsPage::Camera | SettingsPage::Performance) {
+                ui.window().dispatch_event(WindowEvent::PointerScrolled {
+                    position: LogicalPosition::new(670., 540.), delta_x: 0., delta_y: -1800.,
+                });
+                snapshot(&format!("settings-{name}-bottom-{code}"))?;
+            }
+            if page == SettingsPage::Camera {
+                c.set_flicker_available(false);
+                c.set_exposure_available(false);
+                c.set_focus_available(false);
+                snapshot(&format!("settings-camera-unsupported-{code}"))?;
+            }
         }
     }
     populate_english_samples(&b);
@@ -958,7 +989,12 @@ fn update_previews(
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     platform::set_platform(Box::new(Headless(win.clone())))?;
-    let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/previews");
+    let framing = std::env::args().any(|arg| arg == "--framing");
+    let out = if framing {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("framing-previews")
+    } else {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/previews")
+    };
     std::fs::create_dir_all(&out)?;
     let ui = AppWindow::new()?;
     slint::select_bundled_translation("")?;
@@ -967,6 +1003,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     wire_preview_shortcuts(&ui);
     ui.show()?;
     let args: Vec<_> = std::env::args().collect();
+    if framing {
+        win.set_size(PhysicalSize::new(1100, 700));
+        b.set_timer_seconds(3);
+        b.set_aim_available(true);
+        b.set_zoom_available(true);
+        b.set_zoom(0.35);
+        b.set_zoom_text("1.5×".into());
+        ui.window().take_snapshot()?;
+        pointer(&ui, 652., 584., true);
+        pointer(&ui, 300., 200., false);
+        for (lang, code) in [("", "vi"), ("en", "en")] {
+            slint::select_bundled_translation(lang)?;
+            if code == "en" { populate_english_samples(&b); }
+            for (name, aim, left) in [
+                ("full", true, true), ("limited", true, false), ("zoom", false, true),
+            ] {
+                b.set_aim_available(aim);
+                b.set_aim_left(left);
+                write_snapshot(&ui, &out.join(format!("{name}-{code}.png")), 1100, 700)?;
+            }
+        }
+        ui.hide()?;
+        return Ok(());
+    }
     if args.iter().any(|arg| arg == "--effects") {
         effects::previews(&ui, &win, &out)?;
         ui.hide()?;

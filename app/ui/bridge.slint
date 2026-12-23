@@ -97,6 +97,20 @@ export global Booth {
     /// Góc xoay hình camera: 0 | 90 | 180 | 270. App tự xoay khi thấy mặt bị ngược; nút này để chỉnh tay.
     in property <int> camera-rotation: 0;
     callback rotate-camera();                   // xoay thêm 90°
+    // Điều khiển máy ảnh từ xa (DJI Pocket, webcam có zoom hoặc có đầu xoay). Không hỗ trợ thì available = false và ẩn hẳn.
+    // Hướng tính theo hình đang thấy trên màn (engine tự lo lật gương và góc xoay).
+    in property <bool> aim-available: false;    // xoay được đầu máy
+    in property <bool> aim-left: true;          // false = đã tới giới hạn phía đó, làm mờ mũi tên
+    in property <bool> aim-right: true;
+    in property <bool> aim-up: true;
+    in property <bool> aim-down: true;
+    callback aim-start(int, int);               // nhấn xuống: (-1|0|1 ngang, sang phải dương; -1|0|1 dọc, lên trên dương). Bấm nhanh = một bước nhỏ, giữ = xoay liên tục
+    callback aim-stop();                        // thả nút, rời nút hoặc nút biến mất: PHẢI gọi, kể cả khi bị huỷ
+    callback aim-center();                      // về giữa
+    in property <bool> zoom-available: false;
+    in property <float> zoom: 0;                // vị trí thanh kéo 0..1
+    in property <string> zoom-text;             // "1.5×"
+    callback set-zoom(float);                   // 0..1, gọi liên tục khi kéo được
     callback open-image();                      // dùng ảnh có sẵn thay camera
     callback back-to-camera();
     in property <bool> using-still: false;
@@ -352,6 +366,36 @@ export global Config {
     callback start-check();                     // khoảng 5 giây, hình camera tạm dừng trong lúc đo
     callback cancel-check();
     callback apply-tip(string);                 // CheckTip.id; engine áp dụng rồi tự cập nhật danh sách
+
+    // ---- Chỉnh máy ảnh (trang Máy ảnh). Chỉ hiện phần mà máy ảnh hỗ trợ; nhiều webcam ảo không hỗ trợ phần nào.
+    in property <bool> tune-ready: false;       // đã hỏi xong máy ảnh; ready mà cả ba phần dưới đều không có => hiện một dòng "Máy ảnh này không cho chỉnh…"
+    in property <bool> flicker-available: false;
+    in property <[string]> flicker-modes;       // ["Tự động (50 Hz)", "50 Hz", "60 Hz"]: chống nhấp nháy theo tần số điện lưới
+    in property <int> flicker-mode: 0;
+    callback select-flicker(int);
+    in property <bool> exposure-available: false;
+    in property <bool> exposure-locked: false;  // khoá sáng: giữ nguyên độ sáng lúc bấm, sau đó chỉnh được bằng thanh kéo
+    callback toggle-exposure-lock();
+    in property <float> exposure-min;           // thanh kéo chỉ hiện khi đang khoá; nấc nguyên theo exposure-step
+    in property <float> exposure-max;
+    in property <float> exposure-step: 1;
+    in property <float> exposure-value;
+    in property <string> exposure-text;         // "1/60 giây"
+    callback set-exposure(float);               // gọi liên tục khi kéo được
+    in property <bool> focus-available: false;
+    in property <bool> focus-locked: false;     // khoá nét của ống kính (khác "Lấy nét theo người" là hiệu ứng làm mờ nền)
+    callback toggle-focus-lock();
+    in property <float> focus-min;
+    in property <float> focus-max;
+    in property <float> focus-step: 1;
+    in property <float> focus-value;
+    in property <string> focus-text;            // "35%"
+    callback set-focus(float);
+
+    // ---- Tự giảm độ nét khi xem trước (trang Hiệu năng)
+    in property <bool> preview-auto: true;      // máy vẽ không kịp thì hạ cỡ hình xem trước; ảnh chụp luôn giữ đủ độ nét
+    callback toggle-preview-auto();
+    in property <string> preview-size;          // "1280×720" khi đang hạ; rỗng = đang xem đủ nét
 
     // ---- NPU (trang Hiệu năng)
     in property <bool> npu-available: false;    // máy có chip NPU dùng được; false = không hiện dòng này

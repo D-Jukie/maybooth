@@ -9,8 +9,10 @@ fn main() -> anyhow::Result<()> {
     for d in list_devices()? {
         println!("== {}", d.name);
         let mb = Arc::new(Mailbox::default());
-        let _c = Camera::open(d.link, None, Default::default(), mb.clone(), |e| match e {
+        let _c = Camera::open(d.link, None, Default::default(), Default::default(), mb.clone(), |e| match e {
             CameraEvent::Opened { modes, active } => println!("chế độ: {:?}, dùng {}", modes.iter().map(|m| m.label()).collect::<Vec<_>>(), modes[active].label()),
+            CameraEvent::Tuned { dials, .. } => println!("chỉnh được: {dials:?}"),
+            CameraEvent::Aimed(_) => {}
             CameraEvent::Failed(m) => println!("LỖI: {m}"),
         });
         let (t, mut n, mut last) = (Instant::now(), 0, None);

@@ -8,7 +8,7 @@ fn main() -> anyhow::Result<()> {
     for d in list_devices()? {
         println!("== {}\n{}", d.name, describe(&d.link).unwrap_or_else(|e| format!("{e:#}")));
         let mb = Arc::new(Mailbox::default());
-        let _cam = Camera::open(d.link, None, Default::default(), mb.clone(), |e| if let CameraEvent::Failed(m) = e { println!("lỗi: {m}") });
+        let _cam = Camera::open(d.link, None, Default::default(), Default::default(), mb.clone(), |e| if let CameraEvent::Failed(m) = e { println!("lỗi: {m}") });
         let (t, mut last, mut n) = (Instant::now(), None::<Arc<Frame>>, 0u32);
         while t.elapsed() < Duration::from_secs(5) {
             let Some(f) = mb.take(Duration::from_millis(100)) else { continue };

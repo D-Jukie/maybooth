@@ -82,6 +82,17 @@ pub fn screen() -> Option<[u32; 3]> {
     let mut m = DEVMODEW { dmSize: std::mem::size_of::<DEVMODEW>() as u16, ..Default::default() };
     unsafe { EnumDisplaySettingsW(None, ENUM_CURRENT_SETTINGS, &mut m) }.as_bool().then_some([m.dmPelsWidth, m.dmPelsHeight, m.dmDisplayFrequency])
 }
+/// Tần số điện lưới (50 hoặc 60) theo vùng đặt trong Windows. None = không rõ, hoặc nước dùng cả hai (Nhật).
+pub fn mains_hz() -> Option<u8> {
+    let mut b = [0u16; 8];
+    let n = unsafe { windows::Win32::Globalization::GetUserDefaultGeoName(&mut b) };
+    mains_of(&String::from_utf16_lossy(&b[..usize::try_from(n - 1).ok()?.min(8)]))
+}
+fn mains_of(country: &str) -> Option<u8> {
+    const SIXTY: &[&str] = &["US", "CA", "MX", "GT", "BZ", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BR", "GY", "SR", "CU", "DO", "HT", "PR", "VI", "BS", "KY", "TT", "GU", "KR", "TW", "PH", "SA"];
+    let known = country.len() == 2 && country.bytes().all(|c| c.is_ascii_uppercase()) && country != "JP";
+    known.then(|| if SIXTY.contains(&country) { 60 } else { 50 })
+}
 /// Số byte còn trống và tổng số byte của ổ chứa thư mục này (thư mục chưa có thì hỏi thư mục cha).
 pub fn space(dir: &Path) -> Option<[u64; 2]> {
     let d = dir.ancestors().find(|d| d.is_dir())?;
@@ -92,6 +103,11 @@ pub fn space(dir: &Path) -> Option<[u64; 2]> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn mains_frequency() {
+        assert_eq!(["VN", "US", "KR", "FR", "JP", "419", ""].map(super::mains_of), [Some(50), Some(60), Some(60), Some(50), None, None, None]);
+        println!("vùng của máy này: {:?} Hz", super::mains_hz());
+    }
     #[test]
     fn đọc_được_cấu_hình() {
         println!("{:?} | {:?} | {:?} GB", super::windows(), super::cpu(), super::ram_gb());

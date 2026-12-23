@@ -1,8 +1,9 @@
 //! Camera qua Media Foundation: đọc NV12/YUY2 gốc hoặc giải mã MJPG, chế độ trễ thấp.
 use crate::frame::{Frame, FramePool, Mailbox, PixelFormat};
+use crate::tuning::{Aim, Aimed, Device, Dials, Tuner, Tuning};
 use anyhow::{Context, Result, anyhow, bail};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::*;
@@ -160,31 +161,53 @@ unsafe fn native_modes(reader: &IMFSourceReader) -> Vec<CameraMode> {
 pub enum CameraEvent {
     /// Danh sách chế độ và chế độ đang dùng.
     Opened { modes: Vec<CameraMode>, active: usize },
+    /// Các núm chỉnh phần cứng sau lần yêu cầu thứ `turn` (0 = lúc mở).
+    Tuned { turn: u32, dials: Dials },
+    /// Đầu máy đang xoay hoặc vừa dừng.
+    Aimed(Aimed),
     Failed(String),
 }
 
 /// Một phiên camera; drop = dừng luồng và nhả thiết bị.
 pub struct Camera {
     stop: Arc<AtomicBool>,
+    tuning: Arc<Mutex<(u32, Tuning)>>,
+    aim: Arc<Mutex<Aim>>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Camera {
     /// `turns`: số lần xoay hình 90° theo chiều kim đồng hồ, đổi được khi đang chạy.
-    pub fn open(link: String, mode: Option<CameraMode>, turns: Arc<AtomicU8>, out: Arc<Mailbox>, on_event: impl Fn(CameraEvent) + Send + 'static) -> Self {
+    pub fn open(link: String, mode: Option<CameraMode>, turns: Arc<AtomicU8>, tuning: Tuning, out: Arc<Mailbox>, on_event: impl Fn(CameraEvent) + Send + 'static) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let s = stop.clone();
+        let tuning = Arc::new(Mutex::new((0, tuning)));
+        let tune = tuning.clone();
+        let aim = Arc::new(Mutex::new(Aim::default()));
+        let aiming = aim.clone();
         let thread = std::thread::Builder::new()
             .name("camera".into())
             .spawn(move || {
-                if let Err(e) = run(&link, mode, &turns, &out, &s, &on_event) {
+                if let Err(e) = run(&link, mode, &turns, &tune, &aiming, &out, &s, &on_event) {
                     if !s.load(Ordering::Relaxed) {
                         on_event(CameraEvent::Failed(friendly(&e)));
                     }
                 }
             })
             .expect("tạo luồng camera");
-        Self { stop, thread: Some(thread) }
+        Self { stop, tuning, aim, thread: Some(thread) }
+    }
+    /// Nhấn (một bước rồi xoay tiếp khi còn giữ) hoặc thả ([0, 0]) nút xoay đầu máy: [ngang, dọc].
+    pub fn aim(&self, dir: [i32; 2]) {
+        let mut a = self.aim.lock().unwrap();
+        a.dir = dir;
+        (0..2).for_each(|i| a.taps[i] += dir[i]);
+    }
+    /// Chỉnh phần cứng khi đang chạy; trả về số thứ tự để nhận ra câu trả lời tương ứng.
+    pub fn tune(&self, t: Tuning) -> u32 {
+        let mut g = self.tuning.lock().unwrap();
+        *g = (g.0 + 1, t);
+        g.0
     }
 }
 
@@ -215,7 +238,7 @@ fn friendly(e: &anyhow::Error) -> String {
     }
 }
 
-fn run(link: &str, want: Option<CameraMode>, turns: &AtomicU8, out: &Mailbox, stop: &AtomicBool, on_event: &dyn Fn(CameraEvent)) -> Result<()> {
+fn run(link: &str, want: Option<CameraMode>, turns: &AtomicU8, tuning: &Mutex<(u32, Tuning)>, aim: &Mutex<Aim>, out: &Mailbox, stop: &AtomicBool, on_event: &dyn Fn(CameraEvent)) -> Result<()> {
     let _g = MfGuard::new()?;
     unsafe {
         let act = activates()?
@@ -270,6 +293,9 @@ fn run(link: &str, want: Option<CameraMode>, turns: &AtomicU8, out: &Mailbox, st
         let mut pool = FramePool::default();
         let mut raw = Frame::empty();
         let mut seq = 0u64;
+        // Nằm sau `_shut` nên trả máy ảnh về như cũ trước khi tắt nó.
+        let mut tuner: Option<(u32, Tuner<Device>)> = None;
+        let mut before = Instant::now();
         let (mut w, mut h) = (mode.width as usize, mode.height as usize);
         while !stop.load(Ordering::Relaxed) {
             let (mut flags, mut ts, mut sample) = (0u32, 0i64, None);
@@ -283,6 +309,33 @@ fn run(link: &str, want: Option<CameraMode>, turns: &AtomicU8, out: &Mailbox, st
             }
             let Some(sample) = sample else { continue };
             let arrived = Instant::now();
+            // Đợi có hình rồi mới chỉnh: nhiều webcam tự đặt lại mọi thứ khi bắt đầu phát.
+            let (turn, want) = *tuning.lock().unwrap();
+            if tuner.as_ref().is_none_or(|t| t.0 != turn) {
+                let dials = match &mut tuner {
+                    Some(t) => {
+                        t.0 = turn;
+                        t.1.apply(&want)
+                    }
+                    None => {
+                        let (t, d) = Tuner::open(Device::new(&source), &want);
+                        tuner = Some((turn, t));
+                        d
+                    }
+                };
+                on_event(CameraEvent::Tuned { turn, dials });
+            }
+            let push = {
+                let mut a = aim.lock().unwrap();
+                let now = *a;
+                a.taps = [0; 2];
+                now
+            };
+            let dt = arrived.duration_since(before).as_secs_f32().min(0.1);
+            before = arrived;
+            if let Some(a) = tuner.as_mut().and_then(|t| t.1.drive(push, dt)) {
+                on_event(CameraEvent::Aimed(a));
+            }
             if ambiguous && seq == 0 {
                 if let Some(p) = buffer_pitch(&sample) {
                     bottom_up = p < 0;

@@ -849,3 +849,60 @@ msgstr "Loading effects…"
 
 msgid "Chưa có hiệu ứng nào trong mục này"
 msgstr "No effects in this category yet"
+
+msgid "CHỈNH MÁY ẢNH"
+msgstr "CAMERA CONTROLS"
+
+msgid "Chống nhấp nháy đèn"
+msgstr "Anti-flicker"
+
+msgid "Khoá sáng"
+msgstr "Lock exposure"
+
+msgid "Giữ nguyên độ sáng, không tự đổi giữa các tấm"
+msgstr "Keep brightness consistent between shots"
+
+msgid "Khoá nét"
+msgstr "Lock focus"
+
+msgid "Giữ khoảng lấy nét của ống kính, tránh bị mờ khi có người đi qua"
+msgstr "Keep the focus distance fixed so people walking by won’t blur the shot"
+
+msgid "Máy ảnh này không cho chỉnh sáng, nét và chống nhấp nháy từ ứng dụng."
+msgstr "This camera doesn’t allow the app to adjust exposure, focus or anti-flicker."
+
+msgid "Tự giảm độ nét khi xem trước"
+msgstr "Automatically lower preview resolution"
+
+msgid "Khi máy vẽ không kịp. Ảnh chụp luôn giữ đủ độ nét"
+msgstr "When rendering falls behind. Photos stay at full resolution"
+
+msgid "Đang xem ở {}. Ảnh chụp vẫn giữ đủ độ nét"
+msgstr "Previewing at {}. Photos stay at full resolution"
+
+msgid "Độ sáng"
+msgstr "Exposure"
+
+msgid "Khoảng lấy nét"
+msgstr "Focus distance"
+
+msgid "Xoay máy ảnh sang trái"
+msgstr "Turn camera left"
+
+msgid "Xoay máy ảnh sang phải"
+msgstr "Turn camera right"
+
+msgid "Xoay máy ảnh lên"
+msgstr "Turn camera up"
+
+msgid "Xoay máy ảnh xuống"
+msgstr "Turn camera down"
+
+msgid "Về giữa"
+msgstr "Center"
+
+msgid "Chỉnh khung hình"
+msgstr "Adjust framing"
+
+msgid "Zoom"
+msgstr "Zoom"

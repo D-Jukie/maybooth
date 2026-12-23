@@ -59,6 +59,7 @@ pub fn wire(ui: &AppWindow) {
     let c = ui.global::<Config>();
     shortcuts::wire(&c);
     check::wire(&c);
+    tuning::wire(&c);
     update::wire(&c);
     c.on_open_settings(|| with_app(|a| a.open_settings()));
     c.on_close_settings(|| with_app(|a| a.close_settings()));
@@ -79,6 +80,10 @@ pub fn wire(ui: &AppWindow) {
     c.on_toggle_npu(|| with_app(|a| {
         a.edit(|s| s.npu = !s.npu);
         a.engine.set_npu(a.npu_on());
+    }));
+    c.on_toggle_preview_auto(|| with_app(|a| {
+        a.edit(|s| s.preview_auto = !s.preview_auto);
+        a.engine.set_preview_auto(a.store.preview_auto);
     }));
     c.on_copy_info(|| with_app(|a| {
         let text = a.facts().iter().fold(format!("Mây Booth {} ({})", env!("CARGO_PKG_VERSION"), build_date()), |t, f| t + &format!("\r\n{}: {}", f.0, f.1));
@@ -221,7 +226,9 @@ impl App {
             c.set_npu_available(self.machine.npu.is_some());
             c.set_npu_name(self.machine.npu.as_deref().unwrap_or_default().into());
             c.set_npu_on(self.npu_on());
+            c.set_preview_auto(s.preview_auto);
         });
+        self.show_tuning();
     }
     fn npu_on(&self) -> bool {
         self.store.npu && self.machine.npu.is_some()
@@ -323,6 +330,8 @@ impl App {
         let fresh = self.store.settings();
         self.engine.update(|s| *s = fresh);
         self.engine.set_npu(self.npu_on());
+        self.engine.set_preview_auto(self.store.preview_auto);
+        self.tune();
         self.forget_backdrop();
         self.coach.on = self.store.pose;
         self.dirty = true;

@@ -15,6 +15,7 @@ use crate::geom::{ArAnchor, ArPart, ArVertex, FaceGeom, ar_quad, forward_warp, w
 use crate::gpu::*;
 use crate::hand::{Hand, HandFinder, Trigger};
 use crate::params::{P, Params};
+use crate::preview;
 use crate::tone::Tone;
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
@@ -177,6 +178,8 @@ pub struct Stats {
     pub faces: usize,
     /// Số người đang được lấy nét (0 = tắt hoặc không có ai).
     pub focused: usize,
+    /// Hình xem trước đang được vẽ nhỏ hơn hình camera cho kịp.
+    pub reduced: bool,
     /// Từng mặt trên hình hiển thị: tâm x, y và bề rộng (chia cho CHIỀU CAO khung), độ nghiêng (độ).
     pub heads: [[f32; 4]; MAX_FACES],
     pub tone: Tone,
@@ -300,6 +303,7 @@ struct Shared {
     scene: Mutex<Option<Arc<Scene>>>,
     gesture: AtomicBool,
     npu: AtomicBool,
+    preview_auto: AtomicBool,
     /// Mọi phụ kiện AR; `ar_gen` tăng mỗi lần danh sách đổi để các luồng nạp lại.
     ar: Mutex<Vec<ArDef>>,
     ar_gen: AtomicU64,
@@ -319,6 +323,8 @@ pub struct EnginePaths {
     pub onnxruntime: PathBuf,
     /// Chạy việc nền trên NPU ngay từ đầu.
     pub npu: bool,
+    /// Xem `Engine::set_preview_auto`.
+    pub preview_auto: bool,
 }
 
 impl Engine {
@@ -340,6 +346,7 @@ impl Engine {
             scene: Mutex::new(None),
             gesture: AtomicBool::new(false),
             npu: AtomicBool::new(paths.npu),
+            preview_auto: AtomicBool::new(paths.preview_auto),
             ar: Mutex::new(load_ar(&paths.assets)),
             ar_gen: AtomicU64::new(1),
             ar_model: Mutex::new(None),
@@ -349,6 +356,7 @@ impl Engine {
         let npu_library = npu_library(paths.onnxruntime.parent().unwrap_or(Path::new("")));
         let pl = Pipeline::new(&gpu.device, &gpu.queue, 3);
         let still_pl = pl.sibling(1);
+        let software = gpu.adapter.get_info().device_type == wgpu::DeviceType::Cpu;
         let mut threads = Vec::new();
         {
             let (sh, ev, models) = (sh.clone(), ev.clone(), models.clone());
@@ -363,7 +371,7 @@ impl Engine {
             let (sh, mb, ev) = (sh.clone(), mailbox.clone(), ev);
             threads.push(std::thread::Builder::new().name("live".into()).spawn(move || {
                 boost_thread();
-                guard(&ev.clone(), "xử lý trực tiếp", || live_loop(&sh, &mb, &models, pl, &composer, &*ev))
+                guard(&ev.clone(), "xử lý trực tiếp", || live_loop(&sh, &mb, &models, pl, software, &composer, &*ev))
             })?);
         }
         Ok(Self { sh, mailbox, gpu: gpu.clone(), threads })
@@ -422,6 +430,10 @@ impl Engine {
     /// Chuyển việc nền (tìm mặt, tách nền, tách da và tóc) sang NPU hoặc về CPU, áp dụng từ việc kế tiếp.
     pub fn set_npu(&self, on: bool) {
         self.sh.npu.store(on, Relaxed);
+    }
+    /// Cho phép hạ cỡ hình xem trước khi card đồ hoạ vẽ không kịp. Ảnh chụp không bị ảnh hưởng.
+    pub fn set_preview_auto(&self, on: bool) {
+        self.sh.preview_auto.store(on, Relaxed);
     }
     fn wake_gesture(&self) {
         self.threads.iter().filter(|t| t.thread().name() == Some("gesture")).for_each(|t| t.thread().unpark());
@@ -666,7 +678,7 @@ fn render_shot(pl: &mut Pipeline, raw: &Raw, s: &Settings, ar: &ArSet, layout: &
     pl.set_matte(Some(&raw.matte));
     let s = Settings { mirror: raw.mirror, ..s.clone() };
     let f = &raw.frame;
-    let t = draw(pl, &View { f, faces: &raw.faces, focus: &raw.focus, masc: &raw.masc, tone: &raw.tone, s: &s, ar, seg: true, motion: &[], matte_motion: &[], temporal: false, seed: (f.seq % 997) as f32 / 997.0, time: started.elapsed().as_secs_f32() });
+    let t = draw(pl, &View { f, size: [f.width, f.height], faces: &raw.faces, focus: &raw.focus, masc: &raw.masc, tone: &raw.tone, s: &s, ar, seg: true, motion: &[], matte_motion: &[], temporal: false, seed: (f.seq % 997) as f32 / 997.0, time: started.elapsed().as_secs_f32() });
     Ok(fit_shot(pl.read_back(&t)?, layout))
 }
 
@@ -695,6 +707,8 @@ fn shot_score(s: &Scene) -> f32 {
 
 struct View<'a> {
     f: &'a Frame,
+    /// Cỡ vẽ, thường bằng cỡ khung.
+    size: [u32; 2],
     faces: &'a [Face],
     focus: &'a [f32],
     masc: &'a [f32],
@@ -711,9 +725,16 @@ struct View<'a> {
 
 fn draw(pl: &mut Pipeline, v: &View) -> wgpu::Texture {
     let (f, s) = (v.f, v.s);
-    let size = [f.width as f32, f.height as f32];
-    let geoms: Vec<FaceGeom> = v
-        .faces
+    let size = v.size.map(|n| n as f32);
+    let k = size[0] / f.width as f32;
+    let small: Vec<Face>;
+    let faces = if k == 1.0 {
+        v.faces
+    } else {
+        small = v.faces.iter().map(|x| x.scaled(k)).collect();
+        &small[..]
+    };
+    let geoms: Vec<FaceGeom> = faces
         .iter()
         .enumerate()
         .map(|(i, x)| FaceGeom { masc: s.style.pick(v.masc.get(i).copied().unwrap_or(0.5)), ..FaceGeom::new(x, size[0], s.mirror) })
@@ -741,8 +762,9 @@ fn draw(pl: &mut Pipeline, v: &View) -> wgpu::Texture {
             }
         }
     }
-    let heads: Vec<Head> = warped.iter().zip(v.faces).map(|(p, x)| Head { id: x.id, pts: p, z: &x.z, fade: x.fade, mirrored: s.mirror }).collect();
+    let heads: Vec<Head> = warped.iter().zip(faces).map(|(p, x)| Head { id: x.id, pts: p, z: &x.z, fade: x.fade, mirrored: s.mirror }).collect();
     pl.render(&Job {
+        size: v.size,
         focus: v.focus,
         look: filters::find(if s.compare { "none" } else { &s.filter }),
         look_strength: s.filter_strength,
@@ -918,7 +940,7 @@ impl Burst {
 /// Hai khung: card vẽ khung này trong lúc CPU chuẩn bị khung sau.
 const MAX_PENDING: usize = 2;
 
-fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &Composer, ev: &dyn Events) -> Result<()> {
+fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, software: bool, comp: &Composer, ev: &dyn Events) -> Result<()> {
     let mut tracker = Tracker::new(&models.join("face_landmarks.onnx"))?;
     let mut ar = Arc::new(ArSet { id: "none".into(), ..Default::default() });
     let mut history: VecDeque<(u64, FacePos)> = VecDeque::new();
@@ -943,6 +965,10 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
     let mut upright = Upright::default();
     let mut shape = (0u32, 0u32, 0u8);
     let mut burst: Option<Burst> = None;
+    let mut fit = preview::Fit::new(software);
+    let mut fit_at = Instant::now();
+    // Khung camera gần nhất (số thứ tự, lúc nhận) và khoảng cách trung bình giữa hai khung nó gửi, mili giây.
+    let (mut beat, mut every) = ((0u64, started), 33.0f32);
 
     while !sh.stop.load(Relaxed) {
         if sh.paused.load(Relaxed) {
@@ -959,6 +985,15 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
         let waiting = Instant::now();
         while pl.pending() >= MAX_PENDING && waiting.elapsed() < Duration::from_secs(5) && !sh.stop.load(Relaxed) {
             std::thread::sleep(Duration::from_millis(1));
+        }
+
+        if let Some((ms, size)) = pl.draw_ms().filter(|_| still.is_none() && shape.0 > 0) {
+            let frame = [shape.0, shape.1];
+            // Lần đo của cỡ cũ về muộn thì bỏ. Vừa nghỉ xong thì quãng nghỉ không tính là thời gian chạy.
+            if size == fit.size(frame) {
+                fit.measured(ms, every, if rested { 0.0 } else { fit_at.elapsed().as_secs_f32().min(2.0) }, frame);
+            }
+            fit_at = Instant::now();
         }
 
         // Đổi nguồn: ảnh tĩnh <-> camera.
@@ -1063,6 +1098,12 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
                     upright.restart();
                     last_det = long_ago;
                 }
+                // Tính cả những khung đã bỏ qua: đây là nhịp của camera, không phải nhịp vẽ được.
+                let (n, gap) = (f.seq.saturating_sub(beat.0), f.arrived.saturating_duration_since(beat.1).as_secs_f32() * 1e3);
+                if (1..=120).contains(&n) && gap / (n as f32) < 250.0 {
+                    every = lerp(every, gap / n as f32, 0.05);
+                }
+                beat = (f.seq, f.arrived);
                 let t = Instant::now();
                 let faces = tracker.update(&f)?;
                 stats.ai_ms = lerp(stats.ai_ms, t.elapsed().as_secs_f32() * 1e3, 0.1);
@@ -1179,10 +1220,13 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
         let weights: Vec<f32> = focus.iter().map(|x| x.1).collect();
         let masc: Vec<(u32, f32)> = scene.faces.iter().map(|x| (x.id, ballots.iter().find(|b| b.id == x.id).map_or(0.5, |b| b.now))).collect();
         let masc_now: Vec<f32> = masc.iter().map(|m| m.1).collect();
+        let native = [f.width, f.height];
+        let size = if still.is_none() && sh.preview_auto.load(Relaxed) { fit.size(native) } else { native };
         let tex = draw(
             &mut pl,
             &View {
                 f,
+                size,
                 faces: &scene.faces,
                 focus: &weights,
                 masc: &masc_now,
@@ -1240,6 +1284,7 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
             latency_ms: lerp(stats.latency_ms, arrived.elapsed().as_secs_f32() * 1e3, 0.1),
             seg_ms: sh.seg_us.load(Relaxed) as f32 / 1e3,
             faces: scene.faces.len(),
+            reduced: size != native,
             focused: if s.params.get(P::FOCUS) > 0.0 { focus.iter().filter(|x| x.1 > 0.5).count() } else { 0 },
             heads,
             tone,
@@ -1365,7 +1410,7 @@ mod tests {
         let mut check = |s: &Settings, ar: &ArSet, faces: &[Face], what: &str| {
             let mv = [SegMotion { now: [0.5, 0.5], then: [0.45, 0.5], scale: 1.05, radius: 0.4, fade: 1.0 }];
             let tone = Tone { ev: 0.8, wb: [0.8, 1.0, 1.4], contrast: 0.2, denoise: 0.4, ..Tone::default() };
-            let t = draw(&mut pl, &View { f: &f, faces, focus: &[], masc: &[0.7], tone: &tone, s, ar, seg: true, motion: &mv, matte_motion: &mv, temporal: true, seed: 0.3, time: 1.0 });
+            let t = draw(&mut pl, &View { f: &f, size: [f.width, f.height], faces, focus: &[], masc: &[0.7], tone: &tone, s, ar, seg: true, motion: &mv, matte_motion: &mv, temporal: true, seed: 0.3, time: 1.0 });
             let o = pl.read_back(&t).unwrap();
             assert_eq!(o.dimensions(), (w, h));
             assert!(o.pixels().all(|p| p.0[3] == 255), "{what}: ảnh ra bị trong suốt");
@@ -1403,7 +1448,7 @@ mod tests {
             let set = load_ar_set(&d.id, Some(&d), &c, &p2);
             assert!(Ar3d::has(&d.id) != !set.parts.is_empty(), "{}: phải có đúng một bản 2D hoặc 3D", d.id);
             let s = Settings { ar: d.id.clone(), ..Default::default() };
-            draw(&mut p2, &View { f: &f, faces: &faces, focus: &[1.0], masc: &[0.0], tone: &Tone::default(), s: &s, ar: &set, seg: false, motion: &[], matte_motion: &[], temporal: false, seed: 0.1, time: 0.5 });
+            draw(&mut p2, &View { f: &f, size: [f.width, f.height], faces: &faces, focus: &[1.0], masc: &[0.0], tone: &Tone::default(), s: &s, ar: &set, seg: false, motion: &[], matte_motion: &[], temporal: false, seed: 0.1, time: 0.5 });
         }
         // Phụ kiện trong thư viện hiệu ứng đi qua đúng đường vẽ như khi tải về.
         for e in std::fs::read_dir(root().join("library/ar")).into_iter().flatten().flatten() {
@@ -1415,7 +1460,58 @@ mod tests {
             set.solid = set.model.is_some();
             assert!(set.solid != !set.parts.is_empty(), "{}", d.id);
             let s = Settings { ar: d.id.clone(), ..Default::default() };
-            draw(&mut p2, &View { f: &f, faces: &faces, focus: &[1.0], masc: &[0.0], tone: &Tone::default(), s: &s, ar: &set, seg: false, motion: &[], matte_motion: &[], temporal: false, seed: 0.1, time: 0.5 });
+            draw(&mut p2, &View { f: &f, size: [f.width, f.height], faces: &faces, focus: &[1.0], masc: &[0.0], tone: &Tone::default(), s: &s, ar: &set, seg: false, motion: &[], matte_motion: &[], temporal: false, seed: 0.1, time: 0.5 });
         }
+    }
+
+    /// Hình xem trước vẽ ở nửa cỡ phải giống hình đủ cỡ thu nhỏ lại, với từng thanh trượt và từng món AR.
+    #[test]
+    fn smaller_preview_looks_the_same() {
+        let Ok(gpu) = Gpu::new() else { return eprintln!("bỏ qua: máy không có GPU") };
+        let c = Composer::load(&root().join("assets")).unwrap();
+        let (w, h) = (1280u32, 720u32);
+        let wave = |v: f32| (127.0 + 70.0 * v.sin()) as u8;
+        let img = image::RgbaImage::from_fn(w, h, |x, y| {
+            let (x, y) = (x as f32, y as f32);
+            image::Rgba([wave(x / 37.0 + y / 90.0).max(110), wave(y / 29.0), wave((x + y) / 53.0), 255])
+        });
+        let f = Frame::from_image(image::DynamicImage::ImageRgba8(img), 4000);
+        let mut pts = Box::new([[0.0f32; 2]; N_PTS]);
+        for (i, p) in pts.iter_mut().enumerate() {
+            let (a, r) = (i as f32 * 2.4, 180.0 * (i as f32 / N_PTS as f32).sqrt());
+            *p = [640.0 + r * a.cos(), 360.0 + r * a.sin()];
+        }
+        let faces = [Face { id: 1, pts, z: Box::new([0.0; N_PTS]), fade: 1.0 }];
+        let seg: Vec<u8> = (0..SEG * SEG).flat_map(|i| { let (x, y) = ((i % SEG) as i32 - SEG as i32 / 2, (i / SEG) as i32 - SEG as i32 / 2); [if x * x + y * y < (SEG * SEG / 9) as i32 { 255u8 } else { 0 }; 4] }).collect();
+        // Mỗi cỡ một ống vẽ riêng, như lúc chạy thật sau khi đổi cỡ.
+        let shoot = |s: &Settings, ar: &ArSet, size: [u32; 2]| {
+            let mut pl = Pipeline::new(&gpu.device, &gpu.queue, 1);
+            pl.set_seg(&seg);
+            let t = draw(&mut pl, &View { f: &f, size, faces: &faces, focus: &[1.0], masc: &[0.5], tone: &Tone::default(), s, ar, seg: true, motion: &[], matte_motion: &[], temporal: false, seed: 0.3, time: 1.0 });
+            let o = pl.read_back(&t).unwrap();
+            assert_eq!(o.dimensions(), (size[0], size[1]));
+            image::imageops::resize(&o, 320, 180, image::imageops::FilterType::Triangle)
+        };
+        let gap = |a: &image::RgbaImage, b: &image::RgbaImage| a.as_raw().iter().zip(b.as_raw()).map(|(a, b)| a.abs_diff(*b) as f32).sum::<f32>() / a.as_raw().len() as f32;
+        let mut bad = Vec::new();
+        let mut check = |s: &Settings, ar: &ArSet, what: &str| {
+            let d = gap(&shoot(s, ar, [w, h]), &shoot(s, ar, [w / 2, h / 2]));
+            println!("{what}: {d:.2}");
+            if d > 2.0 {
+                bad.push(format!("{what} {d:.2}"));
+            }
+        };
+        let none = ArSet::default();
+        for d in DEFS {
+            let mut s = Settings { params: Params::neutral(), ..Default::default() };
+            s.params.set(d.key, 100.0);
+            check(&s, &none, d.key);
+        }
+        let p = Pipeline::new(&gpu.device, &gpu.queue, 1);
+        for d in load_ar(&root().join("assets")) {
+            let set = load_ar_set(&d.id, Some(&d), &c, &p);
+            check(&Settings { params: Params::neutral(), ar: d.id.clone(), ..Default::default() }, &set, &d.id);
+        }
+        assert!(bad.is_empty(), "khác hình đủ cỡ: {bad:?}");
     }
 }

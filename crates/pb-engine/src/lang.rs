@@ -149,6 +149,8 @@ const EN: &[(&str, &str)] = &[
     ("Hiệu ứng này cần bản app mới hơn", "This effect needs a newer version of the app"), ("Hiệu ứng này bị lỗi", "This effect is broken"),
     ("Không tải được: {}", "Couldn't download: {}"), ("Không dùng được NPU trên máy này. Ứng dụng tiếp tục chạy bằng CPU.", "The NPU can't be used on this PC. The app keeps running on the CPU."), ("Hình phẳng", "Flat"), ("1 người", "1 person"), ("bởi {}", "by {}"), ("{} người", "{} people"),
     ("thiếu item.json", "item.json is missing"), ("item.json sai cú pháp", "item.json has a syntax error"), ("công thức màu sai định dạng", "The color recipe has the wrong format"), ("nhóm bộ lọc không có: {}", "Unknown filter category: {}"),
+    // Chỉnh máy ảnh
+    ("Tự động ({} Hz)", "Auto ({} Hz)"), ("1/{} giây", "1/{} s"), ("{} giây", "{} s"), ("Máy ảnh không nhận lệnh này", "The camera didn't accept this command"),
     // Khởi động
     ("Đang khởi động", "Starting up"), ("Đang chuẩn bị AI", "Preparing AI"), ("Đang chuẩn bị bộ lọc và khung ảnh", "Loading filters and frames"), ("Đang mở máy ảnh", "Opening the camera"), ("Sẵn sàng", "Ready"),
     ("Phiên bản", "Version"), ("Hệ điều hành", "System"), ("Bộ xử lý", "Processor"), ("Card đồ hoạ", "Graphics"), ("Bo mạch chủ", "Motherboard"), ("Bộ nhớ (RAM)", "Memory (RAM)"), ("Máy ảnh đang dùng", "Camera in use"), ("Ổ lưu ảnh", "Photo drive"),

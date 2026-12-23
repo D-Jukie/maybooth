@@ -1,10 +1,133 @@
 import { Booth, CameraState } from "../bridge.slint";
 import { Theme } from "../tokens.slint";
-import { Label, Icon, Hit, Action } from "../components/controls.slint";
+import { Label, Icon, Hit, Action, Scale } from "../components/controls.slint";
 import { Viewfinder } from "../components/viewfinder.slint";
 import { Adjustments } from "../components/panel.slint";
 
+component AimButton inherits Rectangle {
+    in property <bool> allowed;
+    in property <bool> available;
+    in property <string> description;
+    in property <image> icon;
+    in property <int> dx;
+    in property <int> dy;
+    private property <bool> moving;
+    private property <string> held-key;
+    width: 40px; height: 40px;
+    opacity: allowed ? 1 : 0.4;
+    background: moving ? Theme.accent : touch.has-hover && allowed ? Theme.surface-hover : Theme.surface-2;
+    border-radius: Theme.r-s;
+    border-width: keys.has-focus ? 2px : 0px;
+    border-color: Theme.accent-2;
+    Icon { source: root.icon; }
+    function start(key: string) {
+        if (!root.available || !root.allowed || root.moving) { return; }
+        keys.focus();
+        root.held-key = key;
+        root.moving = true;
+        Booth.aim-start(root.dx, root.dy);
+    }
+    function stop() {
+        if (root.moving) {
+            root.moving = false;
+            Booth.aim-stop();
+        }
+    }
+    changed available => { if (!self.available) { self.stop(); } }
+    keys := FocusScope {
+        enabled: root.available && (root.allowed || root.moving);
+        accessible-role: button;
+        accessible-label: root.description;
+        changed has-focus => { if (!self.has-focus) { root.stop(); } }
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.start(e.text);
+                return accept;
+            }
+            return reject;
+        }
+        key-released(e) => {
+            if (e.text == root.held-key) { root.stop(); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: root.allowed ? MouseCursor.pointer : MouseCursor.default;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                root.start("");
+            } else if (e.kind == PointerEventKind.cancel || (e.kind == PointerEventKind.up && root.held-key == "")) {
+                root.stop();
+            }
+        }
+        moved => {
+            if (root.held-key == "" && (self.mouse-x < 0px || self.mouse-y < 0px ||
+                self.mouse-x >= self.width || self.mouse-y >= self.height)) { root.stop(); }
+        }
+    }
+}
+
+// Keep the buttons alive while hidden so they can stop a held direction.
+export component FramingPanel inherits Rectangle {
+    in property <bool> opened;
+    callback close();
+    visible: opened;
+    TouchArea { clicked => { root.close(); } }
+    Rectangle {
+        width: 220px;
+        height: 24px + (Booth.aim-available ? 128px : 0px) + (Booth.zoom-available ? 60px : 0px)
+            + (Booth.aim-available && Booth.zoom-available ? 8px : 0px);
+        x: parent.width - clamp(parent.width * 0.25, 320px, 360px) - self.width - Theme.s-3;
+        // Align to the right edge of the viewfinder.
+        y: parent.height - (parent.width >= 1500px ? 96px : 88px) - 56px - self.height;
+        background: Theme.surface;
+        border-radius: Theme.r-m;
+        border-color: Theme.line; border-width: 1px;
+        TouchArea {}
+        pad := Rectangle {
+            x: 12px; y: 12px; width: 196px; height: 128px;
+            visible: Booth.aim-available;
+            AimButton {
+                x: 0px; y: 44px; dx: -1; dy: 0;
+                icon: @image-url("../../../assets/icons/arrow-left.svg");
+                description: @tr("Xoay máy ảnh sang trái");
+                available: root.opened && Booth.aim-available; allowed: Booth.aim-left;
+            }
+            AimButton {
+                x: 156px; y: 44px; dx: 1; dy: 0;
+                icon: @image-url("../../../assets/icons/arrow-right.svg");
+                description: @tr("Xoay máy ảnh sang phải");
+                available: root.opened && Booth.aim-available; allowed: Booth.aim-right;
+            }
+            AimButton {
+                x: 78px; y: 0px; dx: 0; dy: 1;
+                icon: @image-url("../../../assets/icons/arrow-up.svg");
+                description: @tr("Xoay máy ảnh lên");
+                available: root.opened && Booth.aim-available; allowed: Booth.aim-up;
+            }
+            AimButton {
+                x: 78px; y: 88px; dx: 0; dy: -1;
+                icon: @image-url("../../../assets/icons/arrow-down.svg");
+                description: @tr("Xoay máy ảnh xuống");
+                available: root.opened && Booth.aim-available; allowed: Booth.aim-down;
+            }
+            Action {
+                width: 100px; height: 40px; label: @tr("Về giữa");
+                clicked => { Booth.aim-center(); }
+            }
+        }
+        if Booth.zoom-available: Scale {
+            x: 12px; y: parent.height - self.height - 12px; width: 196px;
+            label: @tr("Zoom"); low: 0; high: 1; initial: 0;
+            value: Booth.zoom; value-text: Booth.zoom-text;
+            adjusted(v) => { Booth.set-zoom(v); }
+        }
+    }
+}
+
 component Progress inherits Rectangle {
+    in property <bool> framing;
+    callback adjust();
     height: 56px;
     background: Theme.bg;
     private property <length> margin: root.width >= 920px ? Theme.s-5 : Theme.s-3;
@@ -41,6 +164,14 @@ component Progress inherits Rectangle {
                 Booth.using-still ? @tr("Ảnh có sẵn") : Booth.camera-state == CameraState.live ? @tr("Sẵn sàng") : @tr("Chờ máy ảnh");
             color: Theme.text-2;
         }
+    }
+    if (Booth.aim-available || Booth.zoom-available) && Booth.camera-state == CameraState.live && !Booth.using-still: Action {
+        x: flash-btn.x - (self.width + Theme.s-2) * (Booth.timer-seconds > 0 ? 2 : 1);
+        width: 40px; height: 40px;
+        icon: @image-url("../../../assets/icons/move.svg");
+        description: @tr("Chỉnh khung hình");
+        active: root.framing; enabled: !Booth.capturing;
+        clicked => { root.adjust(); }
     }
     if Booth.timer-seconds > 0 && !Booth.using-still: Action {
         x: flash-btn.x - self.width - Theme.s-2;
@@ -118,6 +249,8 @@ component Dock inherits Rectangle {
 }
 
 export component BoothScreen inherits Rectangle {
+    in property <bool> framing;
+    callback adjust();
     in-out property <int> tab;
     Adjustments {
         x: parent.width - self.width; width: clamp(parent.width * 0.25, 320px, 360px);
@@ -127,7 +260,11 @@ export component BoothScreen inherits Rectangle {
         x: 0; width: parent.width - clamp(parent.width * 0.25, 320px, 360px);
         Viewfinder { y: 0; height: parent.height - dock.height - progress.height; }
         @children
-        progress := Progress { y: parent.height - dock.height - self.height; }
+        progress := Progress {
+            y: parent.height - dock.height - self.height;
+            framing: root.framing;
+            adjust => { root.adjust(); }
+        }
         dock := Dock {
             y: parent.height - self.height; height: root.width >= 1500px ? 96px : 88px;
         }

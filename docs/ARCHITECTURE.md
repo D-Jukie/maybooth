@@ -38,6 +38,18 @@ RGB không khai báo chiều hàng (ví dụ Iriun Webcam) thì hỏi dấu củ
 Ngoài ra `Upright` (engine.rs) cho YuNet chấm điểm mặt ở bốn hướng (`Detector::upright`), hướng điểm cao nhất là đứng thẳng: 18/18 ảnh thử đúng.
 Góc nghiêng YuNet báo cho mặt lộn ngược luôn gần 0° nên không dùng được. Người dùng bấm nút Xoay thì tự xoay tắt trong phiên đó. Kết quả được nhớ theo từng camera.
 
+## Tự giảm cỡ hình xem trước (`preview.rs`)
+- Đo thời gian card đồ hoạ vẽ mỗi khung bằng timestamp query. Quá 85% thời gian cho phép (nhịp camera, tối thiểu 25 ms) suốt 1 giây thì hạ xuống 1080, 720, 540 hoặc 360 (cạnh ngắn); đoán chắc còn dưới 60% suốt 4 giây thì nâng lại một nấc. Máy không có card đồ hoạ bắt đầu từ 360.
+- Chỉ hình xem trước nhỏ đi. AI vẫn đọc khung gốc, ảnh chụp và ảnh mở từ tệp luôn vẽ đủ cỡ.
+- Công tắc ở Cài đặt, Hiệu năng (`preview_auto`).
+
+## Chỉnh phần cứng máy ảnh (`tuning.rs`)
+- Chống nhấp nháy 50/60 Hz, khoá sáng, khoá nét qua `IAMVideoProcAmp` và `IAMCameraControl`. Máy ảnh không hỗ trợ mục nào thì ẩn mục đó. "Tự động" chọn tần số theo vùng của Windows (`sysinfo::mains_hz`).
+- Mức khoá nhớ theo từng máy ảnh (`locks`), đặt lại khi mở. Đóng máy ảnh thì trả về như cũ để ứng dụng khác không nhận một máy ảnh bị khoá.
+- **Zoom và xoay đầu máy** (nút ở màn chụp): qua `CameraControl_Pan/Tilt/Zoom`, chỉ hiện khi máy ảnh hỗ trợ. DJI Pocket 4 hỗ trợ ba mục này, nhưng không cho chỉnh sáng, nét và nhấp nháy. Số dương là sang phải, lên trên; `app/src/app/tuning.rs` đổi hướng theo lật gương và góc xoay hình.
+- Bấm nhanh nhích 3°, giữ thì xoay 25° mỗi giây (zoom gần thì chậm lại), chạy theo nhịp khung hình trong luồng camera. Mỗi lần bắt đầu xoay thì đọc lại hướng thật vì người dùng có thể vừa xoay bằng tay. Zoom và hướng được nhớ theo từng máy ảnh và không trả về khi đóng.
+- Lệnh gửi sang luồng camera, câu trả lời mang số thứ tự: chỉ nhận câu mới nhất để thanh đang kéo không giật lùi.
+
 ## Tự chỉnh theo môi trường (`tone.rs`)
 Đo khung nhỏ 5 lần/giây: màu ánh sáng (bỏ qua vùng da để không làm nhạt màu da), độ sáng khuôn mặt, vùng cháy và vùng tối.
 Kết quả là cân bằng trắng áp ngay ở bước đầu của GPU và phần cộng thêm vào thanh trượt; chuyển dần nên không nháy. Công tắc "Màu tự động theo môi trường" bật/tắt và nhớ mức cũ; "Đẹp tự động" và "Đặt lại" không đổi công tắc này.

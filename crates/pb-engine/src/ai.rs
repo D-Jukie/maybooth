@@ -283,6 +283,15 @@ pub struct Face {
     pub z: Depth,
     pub fade: f32,
 }
+impl Face {
+    /// Cùng khuôn mặt trên hình được phóng `k` lần.
+    pub fn scaled(&self, k: f32) -> Self {
+        let mut f = self.clone();
+        f.pts.iter_mut().flatten().for_each(|v| *v *= k);
+        f.z.iter_mut().for_each(|v| *v *= k);
+        f
+    }
+}
 
 pub struct Tracker {
     path: std::path::PathBuf,

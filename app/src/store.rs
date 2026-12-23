@@ -2,6 +2,7 @@
 use pb_engine::engine::{Settings, Style};
 use pb_engine::params::{DEFS, Params};
 use pb_engine::bench::Speed;
+use pb_engine::tuning::Locks;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -33,6 +34,10 @@ pub struct Store {
     pub modes: BTreeMap<String, (u32, u32, u32)>,
     /// link camera -> số lần xoay hình 90°
     pub turns: BTreeMap<String, u8>,
+    /// link camera -> mức sáng, nét đang khoá
+    pub locks: BTreeMap<String, Locks>,
+    /// Chống nhấp nháy đèn: 0 theo vùng của Windows, 1 = 50 Hz, 2 = 60 Hz.
+    pub flicker: usize,
     /// Phong cách làm đẹp (chỉ mục trong Style::ALL)
     pub style: usize,
     pub pose: bool,
@@ -66,6 +71,8 @@ pub struct Store {
     pub effects_seen: BTreeSet<String>,
     /// Chạy việc AI nền trên NPU (chỉ có tác dụng khi máy có NPU dùng được).
     pub npu: bool,
+    /// Hạ cỡ hình xem trước khi card đồ hoạ vẽ không kịp.
+    pub preview_auto: bool,
 }
 
 impl Default for Store {
@@ -84,6 +91,8 @@ impl Default for Store {
             camera: String::new(),
             modes: BTreeMap::new(),
             turns: BTreeMap::new(),
+            locks: BTreeMap::new(),
+            flicker: 0,
             style: 0,
             pose: false,
             auto_level: 60.0,
@@ -104,6 +113,7 @@ impl Default for Store {
             update_at: 0,
             effects_seen: BTreeSet::new(),
             npu: false,
+            preview_auto: true,
         }
     }
 }

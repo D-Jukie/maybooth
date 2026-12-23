@@ -144,6 +144,10 @@ impl App {
         self.camera.as_ref()?;
         self.modes.get(i).map(|m| (i, m))
     }
+    /// Hạ chế độ máy ảnh làm ảnh chụp kém nét, nên chỉ khuyên khi việc tự hạ cỡ xem trước không gánh nổi.
+    fn camera_too_much(&self, s: &Speed) -> bool {
+        !self.store.preview_auto || s.cpu_level().min(self.ram_level()) <= 1
+    }
     /// Máy ảnh gửi ít hơn hẳn mức nó hứa: thường do phòng tối.
     fn camera_slow(&self) -> bool {
         matches!((self.panel.check.camera_fps, self.camera_mode()), (Some(f), Some((_, m))) if f < m.fps * 0.75)
@@ -218,7 +222,7 @@ impl App {
             tip("driver", tr("Cập nhật driver card đồ hoạ và đóng các ứng dụng đang dùng nó (trò chơi, quay màn hình).").into(), "");
         }
         if let Some((now, m)) = self.camera_mode() {
-            if let Some(i) = better_mode(&self.modes, now, level) {
+            if let Some(i) = better_mode(&self.modes, now, level).filter(|_| level >= 2 || self.camera_too_much(s)) {
                 let to = self.modes[i].label();
                 tip("camera-mode", if level >= 2 { trf("Máy ảnh đang ở {}. Máy bạn đủ sức chạy {} cho hình đẹp hơn.", &[&m.label(), &to]) } else { trf("Đổi máy ảnh sang {} để máy đỡ nặng.", &[&to]) }, tr("Đổi"));
             }

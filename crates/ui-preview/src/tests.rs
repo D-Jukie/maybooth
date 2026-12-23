@@ -1284,3 +1284,80 @@ fn controls_and_sticker_geometry() {
 
     ui.hide().unwrap();
 }
+
+#[test]
+fn framing_stops_on_release_focus_loss_and_hide() {
+    let win = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    platform::set_platform(Box::new(Headless(win.clone()))).unwrap();
+    let ui = AppWindow::new().unwrap();
+    let b = ui.global::<Booth>();
+    populate(&b);
+    b.set_timer_seconds(3);
+    b.set_aim_available(true);
+    b.set_zoom_available(true);
+    let starts = Rc::new(Cell::new(0));
+    let stops = Rc::new(Cell::new(0));
+    let count = starts.clone();
+    b.on_aim_start(move |x, y| {
+        assert_eq!((x, y), (-1, 0));
+        count.set(count.get() + 1);
+    });
+    let count = stops.clone();
+    b.on_aim_stop(move || count.set(count.get() + 1));
+    ui.show().unwrap();
+    win.set_size(PhysicalSize::new(1100, 700));
+    let send = |event| ui.window().dispatch_event(event);
+    let draw = || {
+        platform::update_timers_and_animations();
+        ui.window().take_snapshot().unwrap();
+    };
+    send(WindowEvent::WindowActiveChanged(true));
+    draw();
+    pointer(&ui, 652., 584., true);
+    draw();
+    let position = LogicalPosition::new(580., 412.);
+    let button = PointerEventButton::Left;
+    let down = || {
+        send(WindowEvent::PointerMoved { position });
+        send(WindowEvent::PointerPressed { position, button });
+        draw();
+    };
+    let up = || send(WindowEvent::PointerReleased { position, button });
+    down();
+    assert_eq!(starts.get(), 1);
+    b.set_aim_left(false);
+    draw();
+    up();
+    assert_eq!(stops.get(), 1);
+    down();
+    up();
+    assert_eq!(starts.get(), 1);
+    b.set_aim_left(true);
+    draw();
+    down();
+    send(WindowEvent::WindowActiveChanged(false));
+    draw();
+    assert_eq!(stops.get(), 2);
+    up();
+    send(WindowEvent::WindowActiveChanged(true));
+    draw();
+    for text in [" ", "\n"] {
+        send(WindowEvent::KeyPressed { text: text.into() });
+        assert_eq!(starts.get(), stops.get() + 1);
+        send(WindowEvent::KeyReleased { text: text.into() });
+        assert_eq!(starts.get(), stops.get());
+    }
+    down();
+    b.set_aim_available(false);
+    draw();
+    assert_eq!(stops.get(), 5);
+    up();
+    b.set_aim_available(true);
+    draw();
+    down();
+    b.set_capturing(true);
+    draw();
+    assert_eq!(stops.get(), 6);
+    up();
+    ui.hide().unwrap();
+}

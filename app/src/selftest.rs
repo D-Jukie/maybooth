@@ -201,7 +201,7 @@ fn run(a: &mut app::App, w: &[String]) {
             let v2 = arg(3).parse::<f32>().unwrap_or(0.0);
             let cfg = win.as_weak();
             later(Box::new(move |b| match n.as_str() {
-                "settings" | "settings-close" | "lang" | "reset-all" | "sound" | "npu" | "format" | "quality" | "singles" | "auto-save" | "dir-default" | "page" | "check-start" | "check-stop" | "check-tip" | "update-check" | "update-get" | "update-stop" | "update-install" | "update-auto" => slint::Timer::single_shot(Duration::ZERO, move || {
+                "settings" | "settings-close" | "lang" | "reset-all" | "sound" | "npu" | "preview-auto" | "flicker" | "exposure-lock" | "exposure" | "focus-lock" | "focus" | "format" | "quality" | "singles" | "auto-save" | "dir-default" | "page" | "check-start" | "check-stop" | "check-tip" | "update-check" | "update-get" | "update-stop" | "update-install" | "update-auto" => slint::Timer::single_shot(Duration::ZERO, move || {
                     let ui = cfg.unwrap();
                     let c = ui.global::<Config>();
                     use SettingsPage::*;
@@ -212,6 +212,12 @@ fn run(a: &mut app::App, w: &[String]) {
                         "reset-all" => c.invoke_reset_all(),
                         "sound" => c.invoke_toggle_sound(),
                         "npu" => c.invoke_toggle_npu(),
+                        "preview-auto" => c.invoke_toggle_preview_auto(),
+                        "flicker" => c.invoke_select_flicker(num as i32),
+                        "exposure-lock" => c.invoke_toggle_exposure_lock(),
+                        "exposure" => c.invoke_set_exposure(num),
+                        "focus-lock" => c.invoke_toggle_focus_lock(),
+                        "focus" => c.invoke_set_focus(num),
                         "format" => c.invoke_select_photo_format(num as i32),
                         "quality" => c.invoke_set_jpg_quality(num),
                         "singles" => c.invoke_toggle_save_singles(),
@@ -252,6 +258,10 @@ fn run(a: &mut app::App, w: &[String]) {
                 "new" => b.invoke_new_session(),
                 "auto" => b.invoke_auto_beauty(),
                 "reset" => b.invoke_reset_group(v.into()),
+                "zoom" => b.invoke_set_zoom(num),
+                "aim" => b.invoke_aim_start(num as i32, v2 as i32),
+                "aim-stop" => b.invoke_aim_stop(),
+                "aim-center" => b.invoke_aim_center(),
                 "rotate" => b.invoke_rotate_camera(),
                 "style" => b.invoke_select_makeup_style(num as i32),
                 "pose" => b.invoke_toggle_pose(),
@@ -314,7 +324,22 @@ fn run(a: &mut app::App, w: &[String]) {
                 }
             });
         }
+        // dials full|locked|none: giả câu trả lời của máy ảnh về các núm chỉnh phần cứng; dials show: chỉ in ra.
+        "dials" => {
+            use pb_engine::tuning::{Dial, Dials};
+            let locked = arg(1) == "locked";
+            if arg(1) != "show" { a.tuned(0, if arg(1) == "none" { Dials::default() } else {
+                Dials { flicker: true, exposure: Some(Dial { min: -11, max: -2, step: 1, value: -6, locked, home: -6 }), focus: Some(Dial { min: 0, max: 250, step: 5, value: 85, locked, home: 0 }),
+                    pan: Some(Dial { min: -38, max: 215, step: 1, value: 0, locked: true, home: 0 }), tilt: Some(Dial { min: -45, max: 94, step: 1, value: 94, locked: true, home: 0 }), zoom: Some(Dial { min: 100, max: 400, step: 1, value: 150, locked: true, home: 100 }) }
+            }) }
+            let c = win.global::<Config>();
+            let b = win.global::<Booth>();
+            println!("hướng {:?}", a.aim_now());
+            println!("xoay {} trái {} phải {} lên {} xuống {} | zoom {} {:.2} {}", b.get_aim_available(), b.get_aim_left(), b.get_aim_right(), b.get_aim_up(), b.get_aim_down(), b.get_zoom_available(), b.get_zoom(), b.get_zoom_text());
+            println!("núm: {} {} | sáng {} {} {} | nét {} {} {}", c.get_flicker_available(), c.get_flicker_mode(), c.get_exposure_available(), c.get_exposure_locked(), c.get_exposure_text(), c.get_focus_available(), c.get_focus_locked(), c.get_focus_text());
+        }
         "stats" => {
+            println!("    xem trước '{}' hạ {}", win.global::<Config>().get_preview_size(), a.stats().reduced);
             let b = win.global::<Booth>();
             let (ws, private) = pb_engine::memory_mb();
             println!(

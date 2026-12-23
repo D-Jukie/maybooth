@@ -82,7 +82,8 @@ impl Gpu {
             }))?;
             let (device, queue) = pollster::block_on(adapter.request_device(&DeviceDescriptor {
                 label: Some("pb"),
-                required_features: Features::empty(),
+                // Đo giờ vẽ thật của card, để biết khi nào nên hạ cỡ hình xem trước.
+                required_features: adapter.features() & Clock::NEEDS,
                 required_limits: adapter.limits(),
                 memory_hints: MemoryHints::MemoryUsage,
                 ..Default::default()
@@ -231,6 +232,8 @@ pub struct SegMotion {
 
 pub struct Job<'a> {
     pub frame: &'a Frame,
+    /// Cỡ vẽ; nhỏ hơn khung thì hình ra nhỏ hơn. Toạ độ khuôn mặt và phụ kiện tính theo cỡ này.
+    pub size: [u32; 2],
     pub faces: &'a [FaceGeom],
     /// Độ nét từng mặt (cùng thứ tự `faces`): 1 = người chính, 0 = mờ theo nền.
     pub focus: &'a [f32],
@@ -271,7 +274,7 @@ impl<'a> Job<'a> {
     /// Giá trị mặc định cho mọi thứ ngoài khung hình, khuôn mặt, thông số.
     pub fn new(frame: &'a Frame, faces: &'a [FaceGeom], params: &'a Params) -> Self {
         Self {
-            frame, faces, params, focus: &[], look: crate::filters::find("none"), look_strength: 0.0, lip_index: 0, bg_index: 0, backdrop: None, mirror: false, seg: false, motion: &[], matte_motion: &[],
+            size: [frame.width, frame.height], frame, faces, params, focus: &[], look: crate::filters::find("none"), look_strength: 0.0, lip_index: 0, bg_index: 0, backdrop: None, mirror: false, seg: false, motion: &[], matte_motion: &[],
             ar: &[], ar_vertices: &[], sprites: &[], temporal: false, seed: 0.37, wb: [1.0; 3], makeup: true, ar3d: None,
         }
     }
@@ -305,6 +308,7 @@ pub struct Pipeline {
     n_out: usize,
     /// Số khung đã nộp mà card chưa vẽ xong.
     pending: Arc<AtomicUsize>,
+    clock: Option<Clock>,
 }
 
 const N_BLUR: usize = 14;
@@ -403,6 +407,7 @@ impl Pipeline {
             hist_ok: false,
             ring: 0,
             pending: Default::default(),
+            clock: Clock::new(dev, queue),
             n_out,
         }
     }
@@ -435,7 +440,7 @@ impl Pipeline {
         self.upload(&self.matte.as_ref().unwrap().2.tex, m.w as u32, m.h as u32, 1, &m.a);
     }
 
-    fn set_frame(&mut self, f: &Frame) {
+    fn set_frame(&mut self, f: &Frame, [w, h]: [u32; 2]) {
         let same = self.src.as_ref().is_some_and(|s| s.w == f.width && s.h == f.height && s.format == f.format);
         if !same {
             let c = TextureUsages::COPY_DST;
@@ -457,10 +462,10 @@ impl Pipeline {
             }
             None => self.upload(&s.a.tex, f.width, f.height, 4, &f.data),
         }
-        if !self.tg.as_ref().is_some_and(|t| t.w == f.width && t.h == f.height) {
-            let mut t = Targets::new(&self.dev, f.width, f.height);
+        if !self.tg.as_ref().is_some_and(|t| t.w == w && t.h == h) {
+            let mut t = Targets::new(&self.dev, w, h);
             for _ in 0..self.n_out {
-                t.out.push(make(&self.dev, "out", f.width, f.height, U8, TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC));
+                t.out.push(make(&self.dev, "out", w, h, U8, TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC));
             }
             self.tg = Some(t);
             self.hist_ok = false;
@@ -469,7 +474,7 @@ impl Pipeline {
 
     /// Render một khung; trả về texture kết quả RGBA8 (dùng luân phiên).
     pub fn render(&mut self, job: &Job) -> Texture {
-        self.set_frame(job.frame);
+        self.set_frame(job.frame, job.size);
         let of = std::ptr::from_ref(job.look) as usize;
         if self.lut_of != of {
             self.lut_of = of;
@@ -481,7 +486,7 @@ impl Pipeline {
                 Extent3d { width: n, height: n, depth_or_array_layers: n },
             );
         }
-        let (w, h) = (job.frame.width as f32, job.frame.height as f32);
+        let (w, h) = (job.size[0] as f32, job.size[1] as f32);
         let pr = job.params;
         // Bán kính lọc theo mặt lớn nhất; không có mặt thì theo cỡ khung.
         let face_w = job.faces.iter().map(|f| f.width).fold(0.0f32, f32::max);
@@ -550,6 +555,7 @@ impl Pipeline {
         let src = self.src.as_ref().unwrap();
         let ps = &self.pipes;
         let mut enc = self.dev.create_command_encoder(&Default::default());
+        let timed = self.clock.as_mut().is_some_and(|c| c.start(&mut enc));
         let mut nb = 0;
         let mut blur = |dir: [f32; 2], sigma: f32, sigma_b: f32| {
             let b = &self.blurs[nb];
@@ -689,7 +695,13 @@ impl Pipeline {
             let input = ar3d::Input { size: [t.w, t.h], heads: j.heads, item: j.item, scene: &copy.view, mask: &t.mask.view, time: j.time, model: j.model };
             self.ar3d.get_or_insert_with(|| Ar3d::new(&self.dev, &self.queue)).render(&self.dev, &self.queue, &mut enc, &input, &out.view);
         }
+        if let Some(c) = self.clock.as_mut().filter(|_| timed) {
+            c.stop(&mut enc);
+        }
         self.queue.submit([enc.finish()]);
+        if let Some(c) = self.clock.as_mut().filter(|_| timed) {
+            c.sent([t.w, t.h]);
+        }
         self.pending.fetch_add(1, Relaxed);
         let pending = self.pending.clone();
         self.queue.on_submitted_work_done(move || {
@@ -702,6 +714,11 @@ impl Pipeline {
     pub fn pending(&self) -> usize {
         let _ = self.dev.poll(PollType::Poll);
         self.pending.load(Relaxed)
+    }
+
+    /// Card mất bao nhiêu mili giây cho một khung đã vẽ xong gần đây, và cỡ của khung đó. Mỗi lần đo chỉ trả về một lần.
+    pub fn draw_ms(&mut self) -> Option<(f32, [u32; 2])> {
+        self.clock.as_mut()?.read()
     }
 
     pub fn warp_ops(&self) -> &[[f32; 8]] {
@@ -746,6 +763,66 @@ impl Pipeline {
         }
         drop(data);
         Ok(image::RgbaImage::from_raw(w, h, px).unwrap())
+    }
+}
+
+/// Đồng hồ trên card đồ hoạ. Mỗi lúc chỉ đo một khung, đọc kết quả khi có nên không bao giờ phải chờ.
+struct Clock {
+    set: QuerySet,
+    ticks: Buffer,
+    read: Buffer,
+    /// Mili giây mỗi nhịp.
+    unit: f32,
+    /// 0 rảnh, 1 đang đợi card, 2 đọc được, 3 lỗi.
+    state: Arc<AtomicUsize>,
+    size: [u32; 2],
+}
+impl Clock {
+    const NEEDS: Features = Features::TIMESTAMP_QUERY.union(Features::TIMESTAMP_QUERY_INSIDE_ENCODERS);
+    fn new(dev: &Device, queue: &Queue) -> Option<Self> {
+        if !dev.features().contains(Self::NEEDS) {
+            return None;
+        }
+        let buf = |usage| dev.create_buffer(&BufferDescriptor { label: Some("clock"), size: 16, usage, mapped_at_creation: false });
+        Some(Self {
+            set: dev.create_query_set(&QuerySetDescriptor { label: Some("clock"), ty: QueryType::Timestamp, count: 2 }),
+            ticks: buf(BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC),
+            read: buf(BufferUsages::MAP_READ | BufferUsages::COPY_DST),
+            unit: queue.get_timestamp_period() * 1e-6,
+            state: Default::default(),
+            size: [0; 2],
+        })
+    }
+    fn start(&mut self, enc: &mut CommandEncoder) -> bool {
+        let free = self.state.load(Relaxed) == 0;
+        if free {
+            enc.write_timestamp(&self.set, 0);
+        }
+        free
+    }
+    fn stop(&self, enc: &mut CommandEncoder) {
+        enc.write_timestamp(&self.set, 1);
+        enc.resolve_query_set(&self.set, 0..2, &self.ticks, 0);
+        enc.copy_buffer_to_buffer(&self.ticks, 0, &self.read, 0, 16);
+    }
+    fn sent(&mut self, size: [u32; 2]) {
+        self.size = size;
+        self.state.store(1, Relaxed);
+        let state = self.state.clone();
+        self.read.slice(..).map_async(MapMode::Read, move |r| state.store(if r.is_ok() { 2 } else { 3 }, std::sync::atomic::Ordering::Release));
+    }
+    fn read(&mut self) -> Option<(f32, [u32; 2])> {
+        if self.state.load(std::sync::atomic::Ordering::Acquire) != 2 {
+            return None;
+        }
+        let ticks: [u64; 2] = {
+            let d = self.read.slice(..).get_mapped_range().ok()?;
+            [0, 8].map(|i| u64::from_le_bytes(std::array::from_fn(|k| d[i + k])))
+        };
+        self.read.unmap();
+        self.state.store(0, Relaxed);
+        // Card đổi xung có thể làm đồng hồ chạy lùi: bỏ lần đo đó.
+        (ticks[1] > ticks[0]).then(|| ((ticks[1] - ticks[0]) as f32 * self.unit, self.size))
     }
 }
 
