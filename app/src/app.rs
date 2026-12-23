@@ -159,8 +159,6 @@ pub struct App {
     frame_thumbs: HashMap<String, Image>,
     filter_thumbs: HashMap<&'static str, Image>,
     sticker_thumbs: HashMap<String, Image>,
-    thumbs_at: Option<Instant>,
-    thumbs_had_face: bool,
 
     params: Rc<VecModel<ParamInfo>>,
     shots_model: Rc<VecModel<ShotInfo>>,
@@ -387,8 +385,6 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
         frame_thumbs: HashMap::new(),
         filter_thumbs: HashMap::new(),
         sticker_thumbs: HashMap::new(),
-        thumbs_at: None,
-        thumbs_had_face: false,
         params,
         shots_model,
         placed_model,
@@ -396,7 +392,7 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
         clock: Timer::default(),
     };
     app.reset_shots();
-    app.make_filter_thumbs(true);
+    app.make_filter_thumbs();
     app.show_ar_items();
     app.regroup(&[]);
     app.init_library();
@@ -451,7 +447,6 @@ fn wire(b: &Booth) {
         let m = !a.engine.settings().mirror;
         a.set(|s| s.mirror = m);
         a.booth(|b| b.set_mirror(m));
-        a.thumbs_at = None;
     }));
     b.on_rotate_camera(|| with_app(|a| {
         a.turned_by_hand = Some(a.camera_link.clone());
@@ -770,12 +765,6 @@ impl App {
         if self.camera.is_some() && live && b.get_camera_state() == CameraState::Live && self.last_frame.elapsed() > Duration::from_secs(5) {
             self.camera_failed(tr("Camera không gửi hình nữa. Hãy bấm Thử lại hoặc cắm lại camera.").into());
         }
-        if live && self.shoot.is_none() && b.get_filter_id() != "" {
-            let due = self.thumbs_at.is_none_or(|t| t.elapsed() > Duration::from_secs(if self.thumbs_had_face || self.stats.faces == 0 { 20 } else { 1 }));
-            if due {
-                self.make_filter_thumbs(false);
-            }
-        }
         self.watch_library();
         self.watch_update();
         self.watch_effects();
@@ -933,7 +922,6 @@ impl App {
         self.store.turns.insert(self.camera_link.clone(), k);
         self.dirty = true;
         self.show_turns();
-        self.thumbs_at = None;
     }
     /// Engine thấy khuôn mặt bị ngược hoặc nằm ngang.
     fn auto_turn(&mut self, by: u8) {
@@ -967,7 +955,6 @@ impl App {
         self.still_gen += 1;
         self.engine.set_still(None);
         self.booth(|b| b.set_using_still(false));
-        self.thumbs_at = None;
         self.open_camera();
     }
 
@@ -1033,8 +1020,6 @@ impl App {
                     Ok(f) => {
                         a.engine.set_still(Some(f));
                         a.booth(|b| b.set_using_still(true));
-                        a.thumbs_at = None;
-                        a.thumbs_had_face = false;
                         if let Some(t) = then_capture {
                             a.engine.capture(t, a.layout);
                         }
@@ -1622,17 +1607,11 @@ impl App {
             b.set_filters(ModelRc::new(VecModel::from(v)));
         });
     }
-    /// Bộ lọc xem trước ngay trên khuôn mặt đang đứng trước camera.
-    fn make_filter_thumbs(&mut self, sample: bool) {
-        const N: usize = 96;
-        let (px, face) = match self.engine.sample_thumb(N) {
-            Some(p) if !sample => p,
-            _ if sample => (sample_scene(N), false),
-            _ => return,
-        };
-        self.thumbs_at = (!sample).then(Instant::now);
-        self.thumbs_had_face = face;
+    /// Mọi bộ lọc xem trước trên cùng một ảnh phong cảnh mẫu, để dễ so với nhau.
+    fn make_filter_thumbs(&self) {
+        const N: usize = 160;
         spawn("filter-thumbs", move || {
+            let px = sample_scene(N);
             let v: Vec<(&'static str, Pixels)> = filters::all().into_iter().map(|l| (l.id, look_thumb(l, &px, N))).collect();
             on_ui(move |a| {
                 a.filter_thumbs = v.into_iter().map(|(id, p)| (id, Image::from_rgba8(p))).collect();
@@ -1680,17 +1659,8 @@ impl Sticker {
     }
 }
 
-/// Cảnh mẫu vẽ bằng công thức khi chưa có camera: trời, nắng, đồi, đủ dải màu để thấy khác biệt.
+/// Ảnh phong cảnh mẫu, thu về n×n.
 fn sample_scene(n: usize) -> Vec<[f32; 3]> {
-    let mix = |a: [f32; 3], b: [f32; 3], t: f32| std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t.clamp(0.0, 1.0));
-    (0..n * n)
-        .map(|i| {
-            let (x, y) = ((i % n) as f32 / n as f32, (i / n) as f32 / n as f32);
-            let mut c: [f32; 3] = mix([0.42, 0.66, 0.90], [0.98, 0.82, 0.72], y * 1.5);
-            c = mix(c, [1.0, 0.95, 0.80], (0.17 - (x - 0.68).hypot(y - 0.32)) * 40.0);
-            c = mix(c, [0.62, 0.68, 0.60], (y - 0.60 - 0.07 * (x * 7.0).sin()) * 60.0);
-            c = mix(c, [0.86, 0.60, 0.50], (y - 0.74 + 0.08 * (x * 5.0 + 1.0).sin()) * 60.0);
-            mix(c, [0.30, 0.34, 0.38], (y - 0.90 - 0.03 * (x * 9.0).cos()) * 60.0)
-        })
-        .collect()
+    let i = image::load_from_memory(include_bytes!("../../assets/filters/sample.webp")).expect("sample.webp").to_rgb8();
+    image::imageops::resize(&i, n as u32, n as u32, image::imageops::FilterType::Triangle).pixels().map(|p| p.0.map(|v| v as f32 / 255.0)).collect()
 }

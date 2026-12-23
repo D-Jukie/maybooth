@@ -9,8 +9,6 @@ const RETRY: Duration = Duration::from_secs(3 * 3600);
 /// Tự hỏi danh sách mới mỗi ngày một lần; mở thư viện thì hỏi lại nếu đã quá `STALE`.
 const EVERY: Duration = Duration::from_secs(20 * 3600);
 const STALE: Duration = Duration::from_secs(300);
-/// Cạnh hình xem trước bộ lọc trong thư viện.
-const N: usize = 200;
 
 /// Mọi thứ đã tải, dựng sẵn ở luồng khác.
 #[derive(Default)]
@@ -181,7 +179,7 @@ impl App {
 
         self.effects.have = l.items;
         self.refresh_filters();
-        self.make_filter_thumbs(self.thumbs_at.is_none());
+        self.make_filter_thumbs();
         // Món đang dùng vừa bị xoá thì về "Không"; vừa được sửa thì vẽ lại.
         let s = self.engine.settings();
         let (no_filter, no_ar) = (filters::find(&s.filter).id != s.filter, s.ar != "none" && !self.ar_defs.iter().any(|d| d.id == s.ar));
@@ -348,9 +346,9 @@ impl App {
             return;
         }
         if kind == Kind::Filters {
-            // Thử ngay trên mặt người đang đứng trước camera.
-            let px = self.engine.sample_thumb(N).filter(|_| self.thumbs_at.is_some()).map_or_else(|| sample_scene(N), |p| p.0);
             return spawn("effects-looks", move || {
+                const N: usize = 320;
+                let px = sample_scene(N);
                 let v = todo.iter().filter_map(|i| match i.build(Path::new("")) {
                     Ok(Effect::Filter(l)) => Some((i.hash.clone(), look_thumb(l, &px, N))),
                     _ => None,

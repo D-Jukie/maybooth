@@ -320,7 +320,6 @@ impl App {
             self.layout = compose::layout(&self.store.layout);
             self.reset_shots();
         }
-        self.thumbs_at = None;
         if self.stills.is_empty() && (old.camera != self.store.camera || old.modes != self.store.modes) {
             self.open_camera();
         }

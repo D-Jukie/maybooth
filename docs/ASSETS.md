@@ -59,7 +59,7 @@ Xem thử bộ lọc trên một tấm ảnh: `cargo run --release -p pb-engine 
   "fade": 0.04, "roll": 0.5, "lift": [0,0,0], "gain": [1,1,1], "sh": [0,0], "hi": [0,0], "green": [0,1], "blue": [0,1], "mono": [0.3,0.6,0.1], "fx": [0,0,0,0] }
 ```
 Bỏ trống = giá trị mặc định (không đổi màu). Ý nghĩa từng số: `Look` trong `crates/pb-engine/src/filters.rs`. `mono` chỉ có ở lọc đen trắng.
-`cat`: `natural` `korea` `film` `cinema` `retro` `mono` `festive`. App tự vẽ hình xem trước trên mặt người dùng.
+`cat`: `natural` `korea` `film` `cinema` `retro` `mono` `festive`. App tự vẽ hình xem trước trên ảnh phong cảnh mẫu `assets/filters/sample.webp`.
 
 ### Dáng: `item.json` + `guide.svg` + `thumb.svg`
 `{ "name", "name_en", "people", "framing", "tip", "tip_en", "heads" }`, luật vẽ như mục "Dáng gợi ý" ở trên.

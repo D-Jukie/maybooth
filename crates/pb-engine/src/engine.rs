@@ -415,27 +415,6 @@ impl Engine {
     fn wake_gesture(&self) {
         self.threads.iter().filter(|t| t.thread().name() == Some("gesture")).for_each(|t| t.thread().unpark());
     }
-    /// Ảnh vuông nhỏ quanh khuôn mặt (chưa chỉnh), dùng làm ảnh xem trước bộ lọc.
-    pub fn sample_thumb(&self, n: usize) -> Option<(Vec<[f32; 3]>, bool)> {
-        let sc = self.sh.scene.lock().unwrap().clone()?;
-        let f = &sc.frame;
-        let (w, h) = (f.width as f32, f.height as f32);
-        let (cx, cy, side) = match sc.faces.first() {
-            Some(face) => {
-                let r = roi_from_pts(&face.pts);
-                let s = (r.side * 1.25).min(w.min(h));
-                (r.cx.clamp(s / 2.0, w - s / 2.0), r.cy.clamp(s / 2.0, h - s / 2.0), s)
-            }
-            None => (w / 2.0, h / 2.0, w.min(h)),
-        };
-        let mut v = Vec::new();
-        f.crop_rotated(cx, cy, side, 0.0, n, &mut v);
-        let mut px: Vec<[f32; 3]> = v.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
-        if self.settings().mirror && self.sh.still.lock().unwrap().is_none() {
-            px.chunks_exact_mut(n).for_each(|r| r.reverse());
-        }
-        Some((px, !sc.faces.is_empty()))
-    }
 }
 
 impl Drop for Engine {
