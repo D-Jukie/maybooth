@@ -915,6 +915,9 @@ impl Burst {
     }
 }
 
+/// Hai khung: card vẽ khung này trong lúc CPU chuẩn bị khung sau.
+const MAX_PENDING: usize = 2;
+
 fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &Composer, ev: &dyn Events) -> Result<()> {
     let mut tracker = Tracker::new(&models.join("face_landmarks.onnx"))?;
     let mut ar = Arc::new(ArSet { id: "none".into(), ..Default::default() });
@@ -929,6 +932,8 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
     let long_ago = started - Duration::from_secs(9);
     let (mut last_det, mut last_seg, mut last_matte, mut last_tone) = (long_ago, long_ago, long_ago, long_ago);
     let (mut gap_avg, mut gaps) = (0.0f32, 0u32);
+    // Khung kế tiếp đến sau một quãng nghỉ (tạm dừng, camera chưa gửi hình), không phải do máy chậm.
+    let mut rested = true;
     let mut last_frame = Instant::now();
     let mut stats = Stats::default();
     let mut mirror = None;
@@ -945,9 +950,17 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
             tracker.clear();
             pl.reset_history();
             burst = None;
+            rested = true;
             std::thread::sleep(Duration::from_millis(40));
             continue;
         }
+        // Card vẽ không kịp thì bỏ bớt khung (hộp thư chỉ giữ khung mới nhất) thay vì nộp tiếp:
+        // mỗi khung chờ giữ vài MB, dồn lại thì RAM và độ trễ tăng mãi.
+        let waiting = Instant::now();
+        while pl.pending() >= MAX_PENDING && waiting.elapsed() < Duration::from_secs(5) && !sh.stop.load(Relaxed) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+
         // Đổi nguồn: ảnh tĩnh <-> camera.
         let g = sh.still_gen.load(Relaxed);
         if g != still_gen {
@@ -1022,6 +1035,7 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
         let (scene, arrived) = match &still {
             Some(s) => {
                 if version == drawn {
+                    rested = true;
                     mb.take(Duration::from_millis(15));
                     continue;
                 }
@@ -1029,6 +1043,7 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
             }
             None => {
                 let Some(f) = mb.take(Duration::from_millis(50)) else {
+                    rested |= last_frame.elapsed() > Duration::from_millis(500);
                     // Camera dừng giữa loạt chụp: dùng những khung đã có.
                     if let Some(b) = burst.take_if(|b| b.since.elapsed() > Duration::from_millis(400)) {
                         sh.slow.lock().unwrap().shots.push_back(b.finish());
@@ -1207,7 +1222,7 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &
         last_frame = Instant::now();
         // Trung bình trên khoảng cách khung, không phải trên 1/dt: camera gửi dồn cục vẫn ra số đúng.
         // Vừa nghỉ xong thì đo lại từ đầu, lấy trung bình cộng cho tới khi đủ mẫu.
-        if dt > 0.5 {
+        if std::mem::take(&mut rested) {
             gaps = 0;
         } else {
             gaps += 1;

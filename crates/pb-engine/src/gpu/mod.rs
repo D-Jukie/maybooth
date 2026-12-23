@@ -6,6 +6,8 @@ use crate::frame::{Frame, PixelFormat};
 use crate::geom::{self, ArVertex, FaceGeom, MAX_WARPS, MaskVertex};
 use crate::params::{BG_COLORS, LIP_COLORS, P, Params};
 use bytemuck::Zeroable;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 pub use wgpu;
 use wgpu::*;
 
@@ -301,6 +303,8 @@ pub struct Pipeline {
     hist_ok: bool,
     ring: usize,
     n_out: usize,
+    /// Số khung đã nộp mà card chưa vẽ xong.
+    pending: Arc<AtomicUsize>,
 }
 
 const N_BLUR: usize = 14;
@@ -398,6 +402,7 @@ impl Pipeline {
             flip: 0,
             hist_ok: false,
             ring: 0,
+            pending: Default::default(),
             n_out,
         }
     }
@@ -685,7 +690,18 @@ impl Pipeline {
             self.ar3d.get_or_insert_with(|| Ar3d::new(&self.dev, &self.queue)).render(&self.dev, &self.queue, &mut enc, &input, &out.view);
         }
         self.queue.submit([enc.finish()]);
+        self.pending.fetch_add(1, Relaxed);
+        let pending = self.pending.clone();
+        self.queue.on_submitted_work_done(move || {
+            pending.fetch_sub(1, Relaxed);
+        });
         out.tex.clone()
+    }
+
+    /// Số khung card còn nợ. Không chờ: chỉ hỏi, để luồng giao diện vẫn nộp lệnh được.
+    pub fn pending(&self) -> usize {
+        let _ = self.dev.poll(PollType::Poll);
+        self.pending.load(Relaxed)
     }
 
     pub fn warp_ops(&self) -> &[[f32; 8]] {
