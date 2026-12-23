@@ -27,12 +27,47 @@ pub struct Input<'a> {
     pub mask: &'a TextureView,
     /// Giây, cho chuyển động nhẹ (lấp lánh, đung đưa).
     pub time: f32,
+    /// Mô hình tải từ thư viện hiệu ứng. Có thì vẽ mô hình này thay cho `item`.
+    pub model: Option<&'a std::sync::Arc<Model3d>>,
 }
 
+/// Cách đeo: quyết định khối che khuất (đầu, tóc) và cách hoà với tóc.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Fit {
+    /// Như kính có sẵn: gọng khuất sau tóc, tai.
+    Glasses,
+    /// Như mũ, vương miện: vành trước tóc, phần sau khuất sau đầu.
+    Hat,
+    /// Như tai mèo, băng đô: chân cắm vào tóc.
+    Headband,
+    /// Lơ lửng, tự phát sáng như vòng thiên thần.
+    Halo,
+    /// Gắn trên da mặt (mũi, má), chỉ bị khuất khi quay đầu.
+    #[default]
+    Face,
+}
+
+/// Mô hình GLB đã kiểm tra và dựng xong lưới, sẵn sàng đưa lên GPU.
+pub struct Model3d {
+    mesh: Mesh,
+    fit: Fit,
+    transparent: u32,
+}
+impl Model3d {
+    /// Parse the embedded, static triangle scene without accessing external resources.
+    pub fn load(glb: &[u8], fit: Fit) -> anyhow::Result<Self> {
+        glb::load(glb, fit)
+    }
+}
+mod glb;
+use std::sync::{Arc, Weak};
 mod mesh;
 mod pose;
 use mesh::{Mesh, Vertex};
-use pose::{Pose, V, point};
+#[doc(hidden)]
+pub use pose::V;
+use pose::{Pose, point};
 use wgpu::util::DeviceExt;
 
 const COLOR: TextureFormat = TextureFormat::Rgba8Unorm;
@@ -45,8 +80,8 @@ const OUTER: [usize; 36] = [
     132, 93, 234, 127, 162, 21, 54, 103, 67, 109,
 ];
 const INNER: [usize; 36] = [
-    9, 336, 296, 334, 293, 300, 263, 359, 346, 280, 425, 266, 291, 375, 321, 405, 314, 17, 17, 17, 84, 181, 91, 146, 61, 36, 205, 50,
-    117, 130, 33, 70, 63, 105, 66, 107,
+    9, 336, 296, 334, 293, 300, 263, 359, 346, 280, 425, 266, 291, 375, 321, 405, 314, 17, 17, 17, 84, 181, 91, 146, 61, 36, 205,
+    50, 117, 130, 33, 70, 63, 105, 66, 107,
 ];
 const NOSE: [usize; 12] = [168, 413, 351, 419, 358, 327, 2, 98, 129, 196, 122, 189];
 const FACE_LEN: usize = OUTER.len() * 9 + NOSE.len() * 3;
@@ -63,6 +98,8 @@ fn face(vertices: &mut Vec<Vertex>, h: &Head, p: Pose) {
 }
 struct Model {
     id: String,
+    source: Option<Weak<Model3d>>,
+    transparent: u32,
     v: Buffer,
     i: Buffer,
     skull: u32,
@@ -71,8 +108,15 @@ struct Model {
     bounds: [V; 8],
 }
 impl Model {
-    fn new(d: &Device, id: &str) -> Self {
-        let m = Mesh::build(id);
+    fn new(d: &Device, input: &Input) -> Self {
+        let id = input.item;
+        let builtin;
+        let m = if let Some(model) = input.model {
+            &model.mesh
+        } else {
+            builtin = Mesh::build(id);
+            &builtin
+        };
         let data = |usage, contents| d.create_buffer_init(&util::BufferInitDescriptor { label: Some(id), usage, contents });
         let mut lo = [2f32; 3];
         let mut hi = [-2f32; 3];
@@ -89,6 +133,8 @@ impl Model {
         });
         Self {
             id: id.to_owned(),
+            source: input.model.map(Arc::downgrade),
+            transparent: input.model.map_or(m.i.len() as u32, |model| model.transparent),
             v: data(BufferUsages::VERTEX, bytemuck::cast_slice(&m.v)),
             i: data(BufferUsages::INDEX, bytemuck::cast_slice(&m.i)),
             skull: m.skull,
@@ -145,7 +191,7 @@ struct Renderer {
     layers: Option<Layers>,
 }
 impl Renderer {
-    fn new(d: &Device, id: &str) -> Self {
+    fn new(d: &Device, input: &Input) -> Self {
         let shader = d.create_shader_module(ShaderModuleDescriptor {
             label: Some("AR"),
             source: ShaderSource::Wgsl(include_str!("ar3d.wgsl").into()),
@@ -216,14 +262,35 @@ impl Renderer {
             instances: buf(MAX * (SHELLS + 1) * 80, BufferUsages::VERTEX),
             faces: buf(MAX * FACE_LEN * size_of::<Vertex>(), BufferUsages::VERTEX),
             vertices: Vec::with_capacity(MAX * FACE_LEN),
-            model: Model::new(d, id),
+            model: Model::new(d, input),
             layers: None,
         }
     }
-    fn run(&mut self, d: &Device, q: &Queue, enc: &mut CommandEncoder, input: &Input, target: &TextureView, poses: &[(&Head, Pose)]) {
-        if self.model.id != input.item {
-            self.model = Model::new(d, input.item);
+    fn run(
+        &mut self,
+        d: &Device,
+        q: &Queue,
+        enc: &mut CommandEncoder,
+        input: &Input,
+        target: &TextureView,
+        poses: &[(&Head, Pose)],
+        thumbnail: bool,
+    ) {
+        let same = match (&self.model.source, input.model) {
+            (Some(old), Some(new)) => old.as_ptr() == Arc::as_ptr(new),
+            (None, None) => self.model.id == input.item,
+            _ => false,
+        };
+        if !same {
+            self.model = Model::new(d, input);
         }
+        let fit = input.model.map(|m| m.fit).unwrap_or_else(|| match input.item {
+            "angel-halo" => Fit::Halo,
+            "cat-ears" | "bunny-ears" | "bear-ears" | "blossom-headband" | "reindeer-antlers" => Fit::Headband,
+            "princess-crown" | "non-la" | "santa-hat" => Fit::Hat,
+            s if s.ends_with("glasses") => Fit::Glasses,
+            _ => Fit::Face,
+        });
         let m = &self.model;
         let [w, h] = input.size.map(|i| i as f32);
         let mut lo = [w, h];
@@ -246,7 +313,7 @@ impl Renderer {
             for v in m.bounds.into_iter().map(|v| p.rotate(v)).chain([p.nose]) {
                 let k = p.w / (1. + v.2 * lens);
                 for (j, x) in [p.o.0 + k * v.0, p.o.1 + k * v.1].into_iter().enumerate() {
-                    let pad = p.w * if input.item == "reindeer-antlers" { 0.21 } else { 0.114 } + 4.;
+                    let pad = p.w * if input.model.is_none() && input.item == "reindeer-antlers" { 0.21 } else { 0.114 } + 4.;
                     lo[j] = lo[j].min(x - pad);
                     hi[j] = hi[j].max(x + pad);
                 }
@@ -283,19 +350,15 @@ impl Renderer {
             h,
             scale,
             if input.time.is_finite() { input.time } else { 0. },
-            if input.item == "angel-halo" { 1. } else { 0. },
-            if matches!(input.item, "cat-ears" | "bunny-ears" | "bear-ears" | "blossom-headband" | "reindeer-antlers") {
-                1.
-            } else {
-                0.
-            },
-            if input.item.ends_with("glasses") { 1. } else { 0. },
-            if matches!(input.item, "princess-crown" | "non-la" | "santa-hat") { 1. } else { 0. },
+            if fit == Fit::Halo { 1. } else { 0. },
+            if !thumbnail && fit == Fit::Headband { 1. } else { 0. },
+            if !thumbnail && fit == Fit::Glasses { 1. } else { 0. },
+            if !thumbnail && fit == Fit::Hat { 1. } else { 0. },
         ];
         q.write_buffer(&self.globals, 0, bytemuck::cast_slice(&params));
         // Draw shells from the roots to the tips with one instanced draw.
         let mut count = poses.len();
-        if m.fur < m.count {
+        if m.fur < m.transparent {
             for layer in 1..=SHELLS {
                 for face in 0..poses.len() {
                     instances[count] = instances[face];
@@ -316,22 +379,27 @@ impl Renderer {
             }
             d.create_bind_group(&BindGroupDescriptor { label: Some("AR"), layout: &p.get_bind_group_layout(0), entries: &entries })
         };
-        let screen = |enc: &mut CommandEncoder, p: &RenderPipeline, out: &TextureView, images: &[(u32, &TextureView)], last: bool| {
-            let bg = group(p, images);
-            let att = RenderPassColorAttachment {
-                view: out,
-                depth_slice: None,
-                resolve_target: None,
-                ops: Operations { load: if last { LoadOp::Load } else { LoadOp::Clear(Color::TRANSPARENT) }, store: StoreOp::Store },
+        let screen =
+            |enc: &mut CommandEncoder, p: &RenderPipeline, out: &TextureView, images: &[(u32, &TextureView)], last: bool| {
+                let bg = group(p, images);
+                let att = RenderPassColorAttachment {
+                    view: out,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: Operations {
+                        load: if last { LoadOp::Load } else { LoadOp::Clear(Color::TRANSPARENT) },
+                        store: StoreOp::Store,
+                    },
+                };
+                let mut pass =
+                    enc.begin_render_pass(&RenderPassDescriptor { color_attachments: &[Some(att)], ..Default::default() });
+                pass.set_pipeline(p);
+                pass.set_bind_group(0, &bg, &[]);
+                if last {
+                    pass.set_viewport(x as f32, y as f32, sw, sh, 0., 1.);
+                }
+                pass.draw(0..3, 0..1);
             };
-            let mut pass = enc.begin_render_pass(&RenderPassDescriptor { color_attachments: &[Some(att)], ..Default::default() });
-            pass.set_pipeline(p);
-            pass.set_bind_group(0, &bg, &[]);
-            if last {
-                pass.set_viewport(x as f32, y as f32, sw, sh, 0., 1.);
-            }
-            pass.draw(0..3, 0..1);
-        };
         screen(enc, &self.env, &self.room, &[(2, input.scene)], false);
         {
             let bg = group(&self.draw, &[(3, input.mask), (4, &self.room)]);
@@ -354,15 +422,24 @@ impl Renderer {
             pass.set_vertex_buffer(1, self.instances.slice(..));
             pass.set_vertex_buffer(0, self.faces.slice(..));
             let n = poses.len() as u32;
-            for i in 0..n {
-                pass.draw(i * FACE_LEN as u32..(i + 1) * FACE_LEN as u32, i..i + 1);
+            if !thumbnail {
+                for i in 0..n {
+                    pass.draw(i * FACE_LEN as u32..(i + 1) * FACE_LEN as u32, i..i + 1);
+                }
             }
             pass.set_vertex_buffer(0, m.v.slice(..));
             pass.set_index_buffer(m.i.slice(..), IndexFormat::Uint32);
-            pass.draw_indexed(0..m.skull, 0, 0..n);
-            pass.draw_indexed(m.skull..m.count, 0, 0..n);
-            if m.fur < m.count {
-                pass.draw_indexed(m.fur..m.count, 0, n..count as u32);
+            if !thumbnail {
+                pass.draw_indexed(0..m.skull, 0, 0..n);
+            }
+            if m.skull < m.transparent {
+                pass.draw_indexed(m.skull..m.transparent, 0, 0..n);
+            }
+            if m.fur < m.transparent {
+                pass.draw_indexed(m.fur..m.transparent, 0, n..count as u32);
+            }
+            if m.transparent < m.count {
+                pass.draw_indexed(m.transparent..m.count, 0, 0..n);
             }
         }
         screen(enc, &self.blur, &l.shadow, &[(5, &l.layer)], false);
@@ -399,7 +476,7 @@ impl Ar3d {
     }
     /// Record only. The engine owns submission and the original scene.
     pub fn render(&mut self, dev: &Device, queue: &Queue, enc: &mut CommandEncoder, input: &Input, target: &TextureView) {
-        if !Self::has(input.item) || input.size.contains(&0) || input.heads.is_empty() {
+        if (input.model.is_none() && !Self::has(input.item)) || input.size.contains(&0) || input.heads.is_empty() {
             return;
         }
         let dt = input.time - self.last_time;
@@ -423,12 +500,58 @@ impl Ar3d {
         self.size = input.size;
         self.history.clear();
         self.history.extend(poses.iter().map(|(h, p)| (h.id, h.mirrored, *p)));
-        self.renderer.get_or_insert_with(|| Renderer::new(dev, input.item)).run(dev, queue, enc, input, target, &poses);
+        self.renderer.get_or_insert_with(|| Renderer::new(dev, input)).run(dev, queue, enc, input, target, &poses, false);
     }
     pub fn release(&mut self) {
-        if let Some(r) = &mut self.renderer {
+        if self.renderer.as_ref().is_some_and(|r| r.model.source.is_some()) {
+            self.renderer = None;
+        } else if let Some(r) = &mut self.renderer {
             r.layers = None;
         }
         self.history.clear();
     }
+}
+
+/// Studio view for library thumbnails. Use the real AR passes, with no face
+/// occlusion, hair or skin. The target must be transparent and square.
+#[doc(hidden)]
+pub fn thumbnail(d: &Device, q: &Queue, enc: &mut CommandEncoder, model: &Arc<Model3d>, to: &TextureView, size: u32) {
+    let room = texture(d, [1, 1], COLOR, 1);
+    let mask = texture(d, [1, 1], COLOR, 1);
+    for (view, color) in
+        [(&room, Color { r: 0.62, g: 0.61, b: 0.65, a: 1. }), (&mask, Color::TRANSPARENT), (to, Color::TRANSPARENT)]
+    {
+        enc.begin_render_pass(&RenderPassDescriptor {
+            color_attachments: &[Some(RenderPassColorAttachment {
+                view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: Operations { load: LoadOp::Clear(color), store: StoreOp::Store },
+            })],
+            ..Default::default()
+        });
+    }
+    let input = Input { size: [size; 2], heads: &[], item: "thumb", scene: &room, mask: &mask, time: 1., model: Some(model) };
+    let (s, c) = (0.39f32).sin_cos();
+    let (h, w) = (if model.fit == Fit::Halo { 0.44f32 } else { 0.25f32 }).sin_cos();
+    let x = V(c, h * s, -w * s);
+    let y = V(0., w, h);
+    let mut p = Pose { o: V::default(), axes: [x, y, x.cross(y)], w: 1., nose: V::default() };
+    // The lens saturates at 0.105 for a subject filling the square.
+    let mut lo = [f32::INFINITY; 2];
+    let mut hi = [f32::NEG_INFINITY; 2];
+    for &i in &model.mesh.i[model.mesh.skull as usize..] {
+        let v = p.rotate(model.mesh.v[i as usize].p);
+        for (j, a) in [v.0, v.1].into_iter().enumerate() {
+            let u = a / (1. + v.2 * 0.105);
+            lo[j] = lo[j].min(u);
+            hi[j] = hi[j].max(u);
+        }
+    }
+    let margin = if model.mesh.fur < model.transparent { 0.09 } else { 0. };
+    p.w = size as f32 * 0.91 / ((hi[0] - lo[0]).max(hi[1] - lo[1]) + margin).max(0.001);
+    let center = |j: usize| (size as f32 - (lo[j] + hi[j]) * p.w) * 0.5;
+    p.o = V(center(0), center(1), 0.);
+    let head = Head { id: 0, pts: &[[0.; 2]; N_PTS], z: &[0.; N_PTS], fade: 1., mirrored: false };
+    Renderer::new(d, &input).run(d, q, enc, &input, to, &[(&head, p)], true);
 }

@@ -1,0 +1,16 @@
+{
+  "name": "Suỵt bí mật",
+  "name_en": "Secret shush",
+  "people": 1,
+  "framing": "close",
+  "tip": "Đặt ngón trỏ dọc nhẹ lên môi làm dấu suỵt, nháy mắt tinh nghịch.",
+  "tip_en": "Rest your index finger gently over your lips and give a playful wink.",
+  "heads": [
+    [
+      0.49,
+      0.355,
+      0.285,
+      -7
+    ]
+  ]
+}

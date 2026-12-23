@@ -6,9 +6,9 @@ use std::f32::consts::{PI, TAU};
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub(super) struct Vertex {
     pub p: V,
-    n: V,
-    color: [u8; 4],
-    props: [u8; 4],
+    pub(super) n: V,
+    pub(super) color: [u8; 4],
+    pub(super) props: [u8; 4],
 }
 #[derive(Clone, Copy)]
 struct Mat(u32, u8, u8, u8);
@@ -437,16 +437,23 @@ impl Mesh {
             }
         }
     }
-    pub fn build(id: &str) -> Self {
+    pub fn occluder(hat: bool, band: bool) -> Self {
         let mut m = Self::default();
         m.ball(Mat(0, 0, 0, 13), V(0., -0.005, 0.59), V(0.508, 0.661, 0.551));
-        if matches!(id, "santa-hat" | "non-la" | "princess-crown") {
+        if hat {
             m.ball(Mat(0, 0, 0, 13), V(0., -0.184, 0.548), V(0.537, 0.544, 0.547));
         }
-        if matches!(id, "cat-ears" | "bunny-ears" | "bear-ears" | "reindeer-antlers") {
+        if band {
             m.ball(Mat(0, 0, 0, 13), V(0., -0.163, 0.554), V(0.549, 0.512, 0.541));
         }
         m.skull = m.i.len() as u32;
+        m
+    }
+    pub fn build(id: &str) -> Self {
+        let mut m = Self::occluder(
+            matches!(id, "santa-hat" | "non-la" | "princess-crown"),
+            matches!(id, "cat-ears" | "bunny-ears" | "bear-ears" | "reindeer-antlers"),
+        );
         match id {
             "heart-glasses" | "sunglasses" | "round-glasses" => m.glasses(id),
             "santa-hat" => m.santa(),

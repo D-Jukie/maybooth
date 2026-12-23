@@ -4,7 +4,7 @@ use std::ops::{Add, Mul, Neg, Sub};
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Zeroable, bytemuck::Pod)]
-pub(super) struct V(pub f32, pub f32, pub f32);
+pub struct V(pub f32, pub f32, pub f32);
 impl Add for V {
     type Output = Self;
     fn add(self, b: Self) -> Self {

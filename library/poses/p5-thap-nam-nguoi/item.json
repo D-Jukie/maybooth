@@ -1,0 +1,40 @@
+{
+  "name": "Kim tự tháp 5",
+  "name_en": "Five-star pyramid",
+  "people": 5,
+  "framing": "half",
+  "tip": "Một bạn đứng cao ở đỉnh giữa, hai bên thấp dần và hai bạn trước ngồi thấp.",
+  "tip_en": "One tall friend at top center, two flanking mid-height, and two crouching in front.",
+  "heads": [
+    [
+      0.5,
+      0.215,
+      0.132,
+      0
+    ],
+    [
+      0.275,
+      0.355,
+      0.134,
+      7
+    ],
+    [
+      0.725,
+      0.355,
+      0.134,
+      -7
+    ],
+    [
+      0.355,
+      0.56,
+      0.138,
+      6
+    ],
+    [
+      0.645,
+      0.56,
+      0.138,
+      -6
+    ]
+  ]
+}

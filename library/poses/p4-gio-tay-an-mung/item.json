@@ -1,0 +1,34 @@
+{
+  "name": "Giơ tay ăn mừng",
+  "name_en": "Squad cheer",
+  "people": 4,
+  "framing": "half",
+  "tip": "Cả bốn xếp hàng ngang so le, cùng giơ cao tay vẫy và cổ vũ.",
+  "tip_en": "Line up slightly staggered and raise your hands high in celebration.",
+  "heads": [
+    [
+      0.38,
+      0.315,
+      0.145,
+      5
+    ],
+    [
+      0.62,
+      0.315,
+      0.145,
+      -5
+    ],
+    [
+      0.165,
+      0.435,
+      0.148,
+      8
+    ],
+    [
+      0.835,
+      0.435,
+      0.148,
+      -8
+    ]
+  ]
+}

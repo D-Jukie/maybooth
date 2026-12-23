@@ -1,4 +1,16 @@
 {
+  "1.4.0": {
+    "vi": [
+      "Thư viện hiệu ứng: bấm dấu + ở Bộ lọc, AR hoặc Dáng để tải thêm đồ mới",
+      "Hiệu ứng tải xong dùng được ngay, có thể xoá bớt bất cứ lúc nào",
+      "Chấm đỏ ở dấu + báo khi thư viện có thứ mới"
+    ],
+    "en": [
+      "Effect library: press + in Filters, AR or Poses to download new ones",
+      "Downloaded effects work right away and can be removed at any time",
+      "A red dot on + shows when the library has something new"
+    ]
+  },
   "1.3.0": {
     "vi": [
       "Cập nhật ngay trong app: có bản mới sẽ hiện chấm đỏ ở nút Cài đặt",

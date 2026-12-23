@@ -3,7 +3,7 @@ use pb_engine::engine::{Settings, Style};
 use pb_engine::params::{DEFS, Params};
 use pb_engine::bench::Speed;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// Lần đánh giá cấu hình gần nhất và máy đã đo (đổi máy thì bỏ qua).
@@ -62,6 +62,8 @@ pub struct Store {
     pub update_auto: bool,
     /// Lần kiểm tra bản mới thành công gần nhất (giây từ 1970); 0 = chưa lần nào.
     pub update_at: u64,
+    /// Hiệu ứng trong thư viện đã từng hiện ra ("ar/mu-noi"): không báo chấm đỏ nữa.
+    pub effects_seen: BTreeSet<String>,
 }
 
 impl Default for Store {
@@ -98,6 +100,7 @@ impl Default for Store {
             check: None,
             update_auto: true,
             update_at: 0,
+            effects_seen: BTreeSet::new(),
         }
     }
 }

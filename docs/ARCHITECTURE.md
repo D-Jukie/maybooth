@@ -89,7 +89,7 @@ Kiểm thử không cần camera: `cargo run --release -p photobooth --features 
 Biến môi trường: `PB_BACKEND=vulkan` đổi backend đồ hoạ.
 
 ## Dữ liệu người dùng
-Ảnh: `Pictures\Photobooth`. Cài đặt và `error.log`: `%APPDATA%\MayBooth`. Kết nối mạng duy nhất: kiểm tra và tải bản mới (mục "Cập nhật phiên bản").
+Ảnh: `Pictures\Photobooth`. Cài đặt và `error.log`: `%APPDATA%\MayBooth`. Hiệu ứng tải thêm: `%LOCALAPPDATA%\MayBooth\library`. Kết nối mạng chỉ dùng để kiểm tra và tải bản mới (mục "Cập nhật phiên bản") và hiệu ứng (mục "Thư viện hiệu ứng").
 
 ## Mở và thoát app
 - `app::start` hiện màn chờ ngay (cửa sổ có sau khoảng 0,5 giây), luồng `startup` nạp khung, sticker, AR, dựng engine; `ready` tạo `App` trên luồng giao diện. Lỗi khởi động trả về `main` qua `startup_error`.
@@ -140,6 +140,16 @@ Bản đầy đủ gửi kèm app: `THIRD-PARTY.txt`, tạo bằng `scripts\noti
 - Phát hành: tăng `version` trong `app/Cargo.toml`, ghi điểm mới vào `installer/release-notes.json`, chạy `scripts\release.ps1`, rồi tạo bản phát hành trên GitHub với thẻ `v<phiên bản>` và tải lên cả hai tệp trong `dist\release-<phiên bản>`. Đừng đánh dấu "pre-release", nếu không app không thấy.
 - Khoá ký nằm ngoài dự án: `%USERPROFILE%\.maybooth\release.key`, Windows mã hoá theo tài khoản. **Mất khoá thì các bản đã phát hành không nhận cập nhật nữa**: sao lưu bằng `release.ps1 -BackupKey`.
 - Kiểm thử không cần mạng: bản `selftest` đọc `PB_UPDATE_URL` (http://127.0.0.1) và `PB_UPDATE_KEY`.
+
+## Thư viện hiệu ứng
+- Bộ lọc, AR và dáng tải thêm từ thư mục `library/` của kho GitHub (nhánh `main`), không cần ra phiên bản app mới. Cách viết từng loại: `docs/ASSETS.md`.
+- **Đưa hiệu ứng mới lên:** thêm, sửa hoặc xoá thư mục trong `library/`, chạy `scripts\library.ps1` (kiểm tra rồi ký thành `library/library.json`), commit và push thư mục `library`. Quên ký thì app không thấy thay đổi. GitHub cần tới khoảng 5 phút để đưa tệp mới ra khắp nơi.
+- **Nhận pull request hiệu ứng** (`CONTRIBUTING.md`): GitHub tự kiểm tra bằng `.github/workflows/library.yml`, người gửi không có khoá nên chưa ảnh hưởng tới app. Sau khi gộp: `git pull`, xem hình và thử bộ lọc bằng ví dụ `still`, chạy `scripts\library.ps1`, commit và push. Nếu pull request SỬA hiệu ứng đã có thì ký và push ngay sau khi gộp: trong lúc chưa ký, app sẽ từ chối tải món đó vì sai mã.
+- `library.json` ký cùng khoá với `update.json`, chứa sẵn thông số của mọi hiệu ứng và SHA-256 của từng tệp hình. Chỉ có dữ liệu, không có mã chạy.
+- `crates/pb-engine/src/effects.rs`: đọc danh sách, tải, kiểm mã, cài, xoá. Mỗi hiệu ứng nằm ở `<loại>/<id>.<mã nội dung>`: tải dở hoặc hỏng thì không để lại gì, bản sửa thay bản cũ. `app/src/app/effects.rs`: trạng thái hộp Thư viện, chấm đỏ (`effects_seen` trong cài đặt).
+- App hỏi danh sách mỗi ngày một lần (cùng công tắc với kiểm tra bản mới) và khi mở Thư viện. Gỡ hiệu ứng khỏi kho không xoá của người đã tải.
+- Thêm kiểu hiệu ứng mà app cũ không hiểu: tăng `effects::LEVEL` và ghi `"needs"` trong `item.json`; app cũ hiện "Cần bản app mới hơn".
+- Kiểm thử không cần mạng: bản `selftest` đọc `PB_LIBRARY_URL` và `PB_UPDATE_KEY`; `library.ps1 -Root <thư mục> -KeyFile <khoá thử>` ký một thư viện thử.
 
 ## Bộ cài MSI
 - `scripts\package.ps1 -Name MayBooth-moi` rồi `scripts\msi.ps1` → `dist\MayBooth-<phiên bản>.msi`. Phiên bản lấy từ `MayBooth.exe`. `-From` để dựng từ thư mục khác (vd. `releases\v1.2.0\MayBooth`).

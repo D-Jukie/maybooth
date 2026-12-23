@@ -1,0 +1,16 @@
+{
+  "name": "Tai thỏ hai bên",
+  "name_en": "Bunny ears",
+  "people": 1,
+  "framing": "close",
+  "tip": "Giơ hai tay chữ V trên đỉnh đầu làm tai thỏ và cười thật tươi.",
+  "tip_en": "Hold two V signs above your head like bunny ears and smile bright.",
+  "heads": [
+    [
+      0.5,
+      0.44,
+      0.255,
+      0
+    ]
+  ]
+}

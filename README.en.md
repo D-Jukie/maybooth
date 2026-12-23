@@ -19,6 +19,7 @@ A photo booth for Windows with AI beauty, color filters, AR props and festive fr
 - **Beauty for each person:** skin smoothing and makeup for each face, with focus that adapts to the group.
 - **34 color filters**, with automatic color correction for ambient light.
 - **AR and backgrounds:** cat ears, glasses, crowns; blur the background or replace it with your own image.
+- **Effect library:** press **+** to download new filters, AR props and poses without reinstalling the app.
 - **26 photo frames** for Tết, Christmas, the Mid-Autumn Festival and birthdays, plus stickers and text.
 - **Hands-free shooting:** set the timer, then show an OK sign to start the countdown; includes pose ideas for 1 to 6 people.
 - **Private:** photos are processed on your PC and never uploaded.
@@ -52,6 +53,8 @@ Built with [Slint](https://slint.dev), [wgpu](https://wgpu.rs) and [ONNX Runtime
 ## Contributing
 
 Report bugs or suggest features in [Issues](https://github.com/D-Jukie/maybooth/issues). Pull requests are welcome.
+
+You can add filters, AR items or poses to the Effect library without writing code, and your name appears in the app. See the [contributing guide](CONTRIBUTING.en.md).
 
 ## License
 

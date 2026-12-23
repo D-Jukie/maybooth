@@ -19,6 +19,7 @@ Photobooth cho Windows: làm đẹp bằng AI, bộ lọc màu, AR và khung l�
 - **Làm đẹp theo từng người:** mịn da và trang điểm riêng cho mỗi khuôn mặt, tự lấy nét theo số người.
 - **34 bộ lọc màu**, tự chỉnh màu theo ánh sáng xung quanh.
 - **AR và nền:** tai mèo, kính, vương miện; xoá phông hoặc thay bằng ảnh của bạn.
+- **Thư viện hiệu ứng:** bấm dấu **+** để tải thêm bộ lọc, AR và dáng mới, không cần cài lại app.
 - **26 khung ảnh** cho Tết, Noel, Trung thu, sinh nhật, kèm nhãn dán và chữ.
 - **Chụp rảnh tay:** đặt hẹn giờ rồi ra dấu OK để bắt đầu đếm ngược, có gợi ý tạo dáng cho 1 đến 6 người.
 - **Riêng tư:** ảnh được xử lý trên máy, không gửi lên mạng.
@@ -52,6 +53,8 @@ App viết bằng [Slint](https://slint.dev), [wgpu](https://wgpu.rs) và [ONNX 
 ## Đóng góp
 
 Báo lỗi hoặc đề xuất tính năng ở [Issues](https://github.com/D-Jukie/maybooth/issues). Pull request luôn được chào đón.
+
+Bạn có thể góp bộ lọc, AR hoặc dáng chụp cho Thư viện hiệu ứng mà không cần viết mã, tên bạn sẽ hiện trong app. Xem [hướng dẫn đóng góp](CONTRIBUTING.md).
 
 ## Giấy phép
 

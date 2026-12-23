@@ -142,6 +142,13 @@ const EN: &[(&str, &str)] = &[
     ("Lưu ảnh", "Save photo"), ("Xoá sticker đang chọn", "Delete selected sticker"), ("Xoá ảnh đang xem hoặc đang chọn", "Delete open or selected photos"), ("Chọn tất cả ảnh", "Select all photos"), ("Ảnh trước, ảnh sau", "Previous, next photo"),
     ("Phím cách", "Space"), ("{} đang dùng cho “{}”, hãy chọn phím khác", "{} is already used for “{}”, choose another"), ("Không dùng được {} làm phím tắt, hãy chọn phím khác", "{} can't be used as a shortcut, choose another"),
     ("{} dùng để sửa chữ, hãy chọn phím khác", "{} is used for editing text, choose another"),
+    // Thư viện hiệu ứng
+    ("Thư viện chưa có gì", "The library is empty"), ("Danh sách hiệu ứng không đọc được", "Couldn't read the effect list"),
+    ("Danh sách hiệu ứng sai chữ ký nên đã bị từ chối", "The effect list has a bad signature and was rejected"),
+    ("Hiệu ứng này vừa được sửa trên thư viện. Hãy thử lại sau vài phút.", "This effect was just changed in the library. Try again in a few minutes."),
+    ("Hiệu ứng này cần bản app mới hơn", "This effect needs a newer version of the app"), ("Hiệu ứng này bị lỗi", "This effect is broken"),
+    ("Không tải được: {}", "Couldn't download: {}"), ("Hình phẳng", "Flat"), ("1 người", "1 person"), ("bởi {}", "by {}"), ("{} người", "{} people"),
+    ("thiếu item.json", "item.json is missing"), ("item.json sai cú pháp", "item.json has a syntax error"), ("công thức màu sai định dạng", "The color recipe has the wrong format"), ("nhóm bộ lọc không có: {}", "Unknown filter category: {}"),
     // Khởi động
     ("Đang khởi động", "Starting up"), ("Đang chuẩn bị AI", "Preparing AI"), ("Đang chuẩn bị bộ lọc và khung ảnh", "Loading filters and frames"), ("Đang mở máy ảnh", "Opening the camera"), ("Sẵn sàng", "Ready"),
     ("Phiên bản", "Version"), ("Hệ điều hành", "System"), ("Bộ xử lý", "Processor"), ("Card đồ hoạ", "Graphics"), ("Bo mạch chủ", "Motherboard"), ("Bộ nhớ (RAM)", "Memory (RAM)"), ("Máy ảnh đang dùng", "Camera in use"), ("Ổ lưu ảnh", "Photo drive"),

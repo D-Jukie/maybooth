@@ -226,6 +226,13 @@ fn esc(s: &str) -> String {
     }).collect()
 }
 
+fn render(t: &usvg::Tree, width: u32) -> Option<Pixmap> {
+    let k = width as f32 / t.size().width();
+    let mut pm = Pixmap::new(width, ((t.size().height() * k).round() as u32).max(1))?;
+    resvg::render(t, Transform::from_scale(k, k), &mut pm.as_mut());
+    Some(pm)
+}
+
 impl Composer {
     pub fn load(assets: &Path) -> Result<Self> {
         // Chỉ nạp font của app (ánh xạ tệp, không chép vào RAM), không quét font hệ thống.
@@ -293,13 +300,13 @@ impl Composer {
         resvg::render(&t, ts, &mut pm.as_mut());
     }
 
-    /// Raster một SVG trong assets; trả về RGBA nhân sẵn alpha.
-    pub fn raster(&self, rel: &str, width: u32) -> Option<Pixmap> {
-        let t = self.tree(&self.root.join(rel))?;
-        let k = width as f32 / t.size().width();
-        let mut pm = Pixmap::new(width, ((t.size().height() * k).round() as u32).max(1))?;
-        resvg::render(&t, Transform::from_scale(k, k), &mut pm.as_mut());
-        Some(pm)
+    /// Raster một SVG trong assets (hoặc đường dẫn đầy đủ tới nơi khác); trả về RGBA nhân sẵn alpha.
+    pub fn raster(&self, rel: impl AsRef<Path>, width: u32) -> Option<Pixmap> {
+        render(&*self.tree(&self.root.join(rel))?, width)
+    }
+    /// Như `raster` nhưng từ nội dung SVG, không giữ lại trong RAM.
+    pub fn raster_svg(&self, svg: &[u8], width: u32) -> Option<Pixmap> {
+        render(&usvg::Tree::from_data(svg, &self.opt, &self.res()).ok()?, width)
     }
 
     pub fn sticker_pixmap(&self, id: &str, width: u32) -> Option<Pixmap> {

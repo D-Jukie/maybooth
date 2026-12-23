@@ -44,3 +44,31 @@ camera, camera-off, flip, timer, sparkles, face, lips, palette, sliders, wand, b
 - `thumbs/<id>.svg` (viewBox `0 0 400 400`): hình minh hoạ nhỏ.
 - `heads`: đúng `people` phần tử, tâm khuôn mặt và bề rộng mặt chuẩn hoá theo khung 1000 (0..1), tilt = độ nghiêng đầu (độ, dương = nghiêng theo chiều kim đồng hồ). Phải trùng khớp vị trí đầu vẽ trong guide.
 - `framing`: `close` = thấy từ vai/ngực trở lên (mặt rộng 0.22–0.34 khung), `half` = thấy tới hông (mặt rộng 0.11–0.2).
+
+## Thư viện hiệu ứng: `library/` (tải thêm trong app, KHÔNG nằm trong bộ cài)
+Mỗi hiệu ứng một thư mục `library/<loại>/<id>/` với `<loại>` = `filters` | `ar` | `poses`. `<id>` chữ thường, số, gạch ngang; không trùng id có sẵn trong app.
+Tên tệp: `[a-z0-9.-]`. Mọi hiệu ứng có `item.json` (UTF-8), bắt buộc `name`, `name_en`.
+Người đóng góp ghi tên bằng `"author": "Lan Anh"` (tối đa 24 ký tự: chữ, số, dấu cách, `. - _ @ '`), thẻ trong Thư viện hiện "bởi Lan Anh". Hiệu ứng của dự án thì không ghi. Thêm `"needs": n` khi cần mức hỗ trợ cao hơn (hiện là 1, không cần ghi).
+`library/library.json` là danh sách đã ký, tạo bằng `scripts\library.ps1`; không sửa tay.
+Thêm, sửa, xoá thư mục rồi chạy `scripts\library.ps1` (kiểm tra + ký) và push là xong. `-Check`: chỉ kiểm tra, không cần khoá. Gửi từ bên ngoài: xem `CONTRIBUTING.md`.
+Xem thử bộ lọc trên một tấm ảnh: `cargo run --release -p pb-engine --example still -- . anh.jpg ra.png filter=<id>`. Tạo `thumb.webp` cho AR 3D: `cargo run --release -p pb-engine --example ar3d_preview -- --thumb library/ar/<id>`.
+
+### Bộ lọc: chỉ `item.json`
+```json
+{ "name": "Kem Dâu", "name_en": "Strawberry Cream", "cat": "korea", "exp": 0.1, "con": -0.05, "sat": 0.95, "temp": 0.03, "tint": 0.05,
+  "fade": 0.04, "roll": 0.5, "lift": [0,0,0], "gain": [1,1,1], "sh": [0,0], "hi": [0,0], "green": [0,1], "blue": [0,1], "mono": [0.3,0.6,0.1], "fx": [0,0,0,0] }
+```
+Bỏ trống = giá trị mặc định (không đổi màu). Ý nghĩa từng số: `Look` trong `crates/pb-engine/src/filters.rs`. `mono` chỉ có ở lọc đen trắng.
+`cat`: `natural` `korea` `film` `cinema` `retro` `mono` `festive`. App tự vẽ hình xem trước trên mặt người dùng.
+
+### Dáng: `item.json` + `guide.svg` + `thumb.svg`
+`{ "name", "name_en", "people", "framing", "tip", "tip_en", "heads" }`, luật vẽ như mục "Dáng gợi ý" ở trên.
+
+### AR hình phẳng: `item.json` + các SVG
+`{ "name", "name_en", "parts": [ … ] }`, `parts` như mục AR ở trên. Hình xem trước = SVG của phần đầu tiên, hoặc `thumb.svg` nếu có.
+
+### AR 3D: `item.json` + `model.glb` + `thumb.webp`
+`{ "name", "name_en", "model": "model.glb", "fit": "glasses" | "hat" | "headband" | "halo" | "face" }`
+- glTF 2.0 nhị phân, trục chuẩn glTF: X sang phải, Y lên trên, Z hướng về người xem. Gốc = sống mũi giữa hai mắt; 1 đơn vị = bề rộng hai gò má.
+- Tối đa 2 MB, 60 000 đỉnh. Chưa đọc hoạ tiết ảnh (texture): màu theo vật liệu hoặc màu đỉnh.
+- `thumb.webp`: 320×320 nền trong suốt, < 60 KB.

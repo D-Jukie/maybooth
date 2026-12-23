@@ -398,3 +398,29 @@ export global Config {
     callback open-log-folder();
     in property <[CreditInfo]> credits;         // Slint, ONNX Runtime, model AI, phông chữ
 }
+
+/// Thư viện hiệu ứng: bộ lọc, AR, dáng tải thêm từ GitHub. Bộ có sẵn trong app KHÔNG nằm ở đây.
+export enum EffectKind { filters, ar, poses }
+/// outdated = đã tải, thư viện có bản sửa mới hơn (vẫn dùng được); unsupported = cần phiên bản app mới hơn, không tải được.
+export enum EffectState { available, downloading, installed, outdated, unsupported }
+/// detail: "Hàn Quốc", "3D · 240 KB", "2 người · 14 KB", "3D · bởi Lan Anh" nếu có tác giả. thumb rỗng (width = 0) = đang tải hình. fresh = người dùng chưa từng thấy ("Mới").
+/// Hình bộ lọc là ảnh vuông phủ kín ô (cover); hình AR và dáng nền trong suốt (contain).
+export struct EffectInfo { id: string, name: string, detail: string, thumb: image, state: EffectState, fresh: bool }
+
+export global Effects {
+    in property <bool> is-open: false;          // hộp Thư viện đang mở, phủ lên booth hoặc editor
+    in property <EffectKind> kind;
+    callback open(EffectKind);                  // mở, hoặc đổi mục khi đang mở
+    callback close();
+    in property <[EffectInfo]> items;           // của mục đang mở; mới nhất trước
+    in property <bool> loading: false;          // đang lấy danh sách và chưa có gì để hiện
+    in property <string> error;                 // không lấy được danh sách. Có thể vẫn có items (danh sách của lần trước)
+    callback retry();
+    /// Có thứ chưa từng thấy => chấm đỏ ở nút thêm của mục đó. Mở mục nào thì engine tắt chấm của mục đó.
+    in property <bool> new-filters: false;
+    in property <bool> new-ar: false;
+    in property <bool> new-poses: false;
+    callback download(string);                  // từ available hoặc outdated. Lỗi thì engine báo toast và trả về trạng thái cũ
+    callback remove(string);                    // từ installed hoặc outdated: xoá khỏi máy, tải lại được nên không cần hỏi
+    callback use(string);                       // từ installed hoặc outdated: chọn hiệu ứng này; engine tự đóng hộp
+}

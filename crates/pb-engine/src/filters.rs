@@ -1,4 +1,7 @@
 //! Bộ lọc màu: mỗi "look" là công thức chỉnh màu trong OKLab, nướng thành LUT 3D 33³.
+//! `LOOKS` có sẵn trong app; bộ lọc tải từ thư viện hiệu ứng đọc từ JSON (`parse`) rồi đăng ký bằng `set_extra`.
+use anyhow::{Context, Result, bail, ensure};
+use std::sync::{Mutex, RwLock};
 
 pub const LUT_N: usize = 33;
 
@@ -6,6 +9,8 @@ pub const LUT_N: usize = 33;
 pub struct Look {
     pub id: &'static str,
     pub name: &'static str,
+    /// Rỗng = tra bảng dịch của app (bộ lọc có sẵn).
+    pub name_en: &'static str,
     pub cat: &'static str,
     exp: f32,
     con: f32,
@@ -29,7 +34,7 @@ pub struct Look {
 }
 
 const D: Look = Look {
-    id: "none", name: "Gốc", cat: "natural", exp: 0.0, con: 0.0, sat: 1.0, temp: 0.0, tint: 0.0, fade: 0.0, roll: 0.0,
+    id: "none", name: "Gốc", name_en: "", cat: "natural", exp: 0.0, con: 0.0, sat: 1.0, temp: 0.0, tint: 0.0, fade: 0.0, roll: 0.0,
     lift: [0.0; 3], gain: [1.0; 3], sh: [0.0; 2], hi: [0.0; 2], green: [0.0, 1.0], blue: [0.0, 1.0], mono: None, fx: [0.0; 4],
 };
 
@@ -38,7 +43,7 @@ pub const CATEGORIES: &[(&str, &str)] = &[
     ("cinema", "Điện ảnh"), ("retro", "Hoài cổ"), ("mono", "Đen trắng"), ("festive", "Lễ hội"),
 ];
 
-pub const LOOKS: &[Look] = &[
+pub static LOOKS: &[Look] = &[
     D,
     // --- Tự nhiên
     Look { id: "clear", name: "Trong Veo", cat: "natural", exp: 0.10, con: 0.10, sat: 1.05, roll: 0.35, blue: [0.0, 1.05], ..D },
@@ -83,8 +88,71 @@ pub const LOOKS: &[Look] = &[
     Look { id: "party", name: "Tiệc Tùng", cat: "festive", exp: 0.08, con: 0.18, sat: 1.18, tint: 0.09, roll: 0.45, sh: [0.010, -0.026], hi: [0.012, 0.010], fx: [0.0, 0.24, 0.06, 0.16], ..D },
 ];
 
+static EXTRA: RwLock<Vec<&'static Look>> = RwLock::new(Vec::new());
+
+/// Bộ lọc đã tải, mới nhất trước.
+pub fn set_extra(v: Vec<&'static Look>) {
+    *EXTRA.write().unwrap() = v;
+}
+/// Gốc, rồi bộ lọc đã tải, rồi bộ có sẵn.
+pub fn all() -> Vec<&'static Look> {
+    let (first, rest) = LOOKS.split_at(1);
+    first.iter().chain(EXTRA.read().unwrap().iter().copied()).chain(rest).collect()
+}
 pub fn find(id: &str) -> &'static Look {
-    LOOKS.iter().find(|l| l.id == id).unwrap_or(&LOOKS[0])
+    LOOKS.iter().find(|l| l.id == id).or_else(|| EXTRA.read().unwrap().iter().copied().find(|l| l.id == id)).unwrap_or(&LOOKS[0])
+}
+
+#[derive(serde::Deserialize)]
+#[serde(default)]
+struct Spec {
+    cat: String,
+    exp: f32,
+    con: f32,
+    sat: f32,
+    temp: f32,
+    tint: f32,
+    fade: f32,
+    roll: f32,
+    lift: [f32; 3],
+    gain: [f32; 3],
+    sh: [f32; 2],
+    hi: [f32; 2],
+    green: [f32; 2],
+    blue: [f32; 2],
+    mono: Option<[f32; 3]>,
+    fx: [f32; 4],
+}
+impl Default for Spec {
+    fn default() -> Self {
+        Self { cat: String::new(), exp: D.exp, con: D.con, sat: D.sat, temp: D.temp, tint: D.tint, fade: D.fade, roll: D.roll, lift: D.lift, gain: D.gain, sh: D.sh, hi: D.hi, green: D.green, blue: D.blue, mono: None, fx: D.fx }
+    }
+}
+
+/// Dựng bộ lọc từ công thức JSON. Cùng nội dung luôn trả về cùng một địa chỉ, nên gọi lại không tốn thêm RAM.
+pub fn parse(id: &str, name: &str, name_en: &str, spec: &serde_json::Value) -> Result<&'static Look> {
+    static KNOWN: Mutex<Vec<(String, &'static Look)>> = Mutex::new(Vec::new());
+    let key = format!("{id}\n{name}\n{name_en}\n{spec}");
+    let mut known = KNOWN.lock().unwrap();
+    if let Some(k) = known.iter().find(|k| k.0 == key) {
+        return Ok(k.1);
+    }
+    let s: Spec = serde_json::from_value(spec.clone()).context("công thức màu sai định dạng")?;
+    let Some(cat) = CATEGORIES.iter().find(|c| c.0 == s.cat && c.0 != "all") else { bail!("nhóm bộ lọc không có: {}", s.cat) };
+    let ok = |v: &[f32], lo: f32, hi: f32| v.iter().all(|x| (lo..=hi).contains(x));
+    ensure!(
+        ok(&[s.exp, s.con, s.temp, s.tint], -0.6, 0.6) && ok(&[s.sat], 0.0, 2.0) && ok(&[s.fade, s.roll], 0.0, 1.0) && ok(&s.lift, -0.3, 0.3) && ok(&s.gain, 0.5, 1.5)
+            && ok(&s.sh, -0.1, 0.1) && ok(&s.hi, -0.1, 0.1) && ok(&[s.green[0], s.blue[0]], -1.0, 1.0) && ok(&[s.green[1], s.blue[1]], 0.0, 2.0)
+            && ok(&s.mono.unwrap_or_default(), -1.0, 2.0) && ok(&s.fx, 0.0, 1.0),
+        "công thức màu vượt giới hạn"
+    );
+    let keep = |s: &str| -> &'static str { Box::leak(s.to_owned().into_boxed_str()) };
+    let l: &'static Look = Box::leak(Box::new(Look {
+        id: keep(id), name: keep(name), name_en: keep(name_en), cat: cat.0, exp: s.exp, con: s.con, sat: s.sat, temp: s.temp, tint: s.tint, fade: s.fade, roll: s.roll,
+        lift: s.lift, gain: s.gain, sh: s.sh, hi: s.hi, green: s.green, blue: s.blue, mono: s.mono, fx: s.fx,
+    }));
+    known.push((key, l));
+    Ok(l)
 }
 
 pub fn to_linear(v: f32) -> f32 {
@@ -183,6 +251,35 @@ impl Look {
         oklab_inv([l, a * k, b * k]).map(|v| to_srgb(v.clamp(0.0, 1.0)))
     }
 
+    pub fn label(&self) -> &'static str {
+        if self.name_en.is_empty() { crate::lang::tr(self.name) } else { crate::lang::pick(self.name, self.name_en) }
+    }
+
+    /// Kiểm chất lượng: thang xám phải tăng đều, da phải vẫn là màu da (trừ đen trắng).
+    pub fn check(&self) -> Result<(), String> {
+        let mut prev = -1.0;
+        for i in 0..=64 {
+            let v = i as f32 / 64.0;
+            let o = self.apply([v; 3]);
+            if !o.iter().all(|c| c.is_finite() && (0.0..=1.0).contains(c)) {
+                return Err(format!("màu ngoài khoảng tại {v}"));
+            }
+            let y = oklab(o.map(to_linear))[0];
+            if y < prev - 1e-3 {
+                return Err(format!("thang xám đảo sáng tại {v:.2}: {y:.3} < {prev:.3}"));
+            }
+            prev = y;
+        }
+        for s in [[0.91, 0.76, 0.66], [0.78, 0.58, 0.46], [0.48, 0.32, 0.24]].iter().filter(|_| self.mono.is_none()) {
+            let (a, b) = (oklab(s.map(to_linear)), oklab(self.apply(*s).map(to_linear)));
+            let d = (b[2].atan2(b[1]) - a[2].atan2(a[1])).abs();
+            if d >= 0.45 {
+                return Err(format!("lệch sắc da {d:.2} rad"));
+            }
+        }
+        Ok(())
+    }
+
     /// LUT RGBA8 33³, thứ tự r nhanh nhất.
     pub fn bake(&self) -> Vec<half::f16> {
         let n = (LUT_N - 1) as f32;
@@ -209,27 +306,18 @@ mod tests {
         for l in LOOKS {
             assert_eq!(LOOKS.iter().filter(|o| o.id == l.id).count(), 1);
             assert!(CATEGORIES.iter().any(|c| c.0 == l.cat), "{}", l.id);
-            let mut prev = -1.0;
-            for i in 0..=64 {
-                let v = i as f32 / 64.0;
-                let o = l.apply([v; 3]);
-                assert!(o.iter().all(|c| c.is_finite() && (0.0..=1.0).contains(c)));
-                let y = oklab(o.map(to_linear))[0];
-                assert!(y >= prev - 1e-3, "{} không đơn điệu tại {v}: {y} < {prev}", l.id);
-                prev = y;
-            }
+            l.check().unwrap_or_else(|e| panic!("{}: {e}", l.id));
         }
     }
 
-    /// Da phải vẫn là màu da: sắc độ lệch không quá 0.35 rad so với gốc (trừ đen trắng).
     #[test]
-    fn skin_stays_skin() {
-        for l in LOOKS.iter().filter(|l| l.mono.is_none()) {
-            for s in [[0.91, 0.76, 0.66], [0.78, 0.58, 0.46], [0.48, 0.32, 0.24]] {
-                let (a, b) = (oklab(s.map(to_linear)), oklab(l.apply(s).map(to_linear)));
-                let d = (b[2].atan2(b[1]) - a[2].atan2(a[1])).abs();
-                assert!(d < 0.45, "{}: lệch sắc da {d:.2} rad", l.id);
-            }
+    fn đọc_công_thức_từ_json() {
+        let j = |s: &str| serde_json::from_str::<serde_json::Value>(s).unwrap();
+        let l = parse("kem", "Kem", "Cream", &j(r#"{"cat":"korea","exp":0.1,"green":[0.1,0.8]}"#)).unwrap();
+        assert_eq!((l.exp, l.sat, l.green, l.gain, l.cat), (0.1, 1.0, [0.1, 0.8], [1.0; 3], "korea"));
+        assert!(std::ptr::eq(l, parse("kem", "Kem", "Cream", &j(r#"{"cat":"korea","exp":0.1,"green":[0.1,0.8]}"#)).unwrap()), "không rò thêm RAM");
+        for bad in [r#"{"cat":"x"}"#, r#"{"exp":0.1}"#, r#"{"cat":"all"}"#, r#"{"cat":"korea","exp":9}"#, r#"{"cat":"korea","exp":1e99}"#, r#"{"cat":"korea","fx":[0]}"#, "[]"] {
+            assert!(parse("x", "X", "X", &j(bad)).is_err(), "{bad}");
         }
     }
 

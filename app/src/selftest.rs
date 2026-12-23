@@ -296,6 +296,23 @@ fn run(a: &mut app::App, w: &[String]) {
                 _ => panic!("lệnh lạ: {n}"),
             }));
         }
+        "effects" => println!("[{}] {}", arg(1), a.effects_text()),
+        // effect open|get|remove|use|close|retry [loại hoặc id]
+        "effect" => {
+            let (what, x, win) = (arg(1).to_owned(), arg(2).to_owned(), win.as_weak());
+            slint::Timer::single_shot(Duration::ZERO, move || {
+                let w = win.unwrap();
+                let e = w.global::<Effects>();
+                match what.as_str() {
+                    "open" => e.invoke_open(match x.as_str() { "ar" => EffectKind::Ar, "poses" => EffectKind::Poses, _ => EffectKind::Filters }),
+                    "get" => e.invoke_download(x.into()),
+                    "remove" => e.invoke_remove(x.into()),
+                    "use" => e.invoke_use(x.into()),
+                    "retry" => e.invoke_retry(),
+                    _ => e.invoke_close(),
+                }
+            });
+        }
         "stats" => {
             let b = win.global::<Booth>();
             let (ws, private) = pb_engine::memory_mb();

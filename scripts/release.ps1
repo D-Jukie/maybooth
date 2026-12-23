@@ -7,26 +7,10 @@
 # Sau đó tạo bản phát hành trên GitHub với thẻ v<phiên bản> và tải CẢ HAI tệp lên.
 param([switch]$NewKey, [string]$BackupKey, [string]$RestoreKey, [string]$Msi, [string]$Out, [string]$Url, [string]$KeyFile = "$env:USERPROFILE\.maybooth\release.key")
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Security
 $root = Split-Path $PSScriptRoot
 $pub = Join-Path $root 'crates\pb-engine\src\update.pub'
 
-# Khoá riêng nằm ngoài dự án, được Windows mã hoá theo tài khoản đang đăng nhập (DPAPI).
-function Save-Key([byte[]]$blob) {
-    New-Item -ItemType Directory -Force (Split-Path $KeyFile) | Out-Null
-    [IO.File]::WriteAllBytes($KeyFile, [Security.Cryptography.ProtectedData]::Protect($blob, $null, 'CurrentUser'))
-}
-function Read-Key {
-    if (-not (Test-Path $KeyFile)) { throw "Chưa có khoá ký ở $KeyFile. Chạy release.ps1 -NewKey (lần đầu) hoặc -RestoreKey." }
-    , [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($KeyFile), $null, 'CurrentUser')
-}
-function Get-Signer([byte[]]$blob) {
-    $k = [Security.Cryptography.CngKey]::Import($blob, [Security.Cryptography.CngKeyBlobFormat]::EccPrivateBlob)
-    New-Object Security.Cryptography.ECDsaCng $k
-}
-function Get-Hex([byte[]]$b) { ([BitConverter]::ToString($b) -replace '-', '').ToLower() }
-# Khối khoá: 4 byte loại, 4 byte độ dài, rồi X và Y (mỗi phần 32 byte).
-function Get-Public([byte[]]$blob) { Get-Hex $blob[8..71] }
+. "$PSScriptRoot\key.ps1"
 
 if ($NewKey) {
     if (Test-Path $KeyFile) { throw "Đã có khoá ở $KeyFile. Đổi khoá sẽ làm các bản app đã phát hành không nhận cập nhật nữa." }
@@ -74,10 +58,6 @@ $data = [ordered]@{
     notes   = [ordered]@{ vi = @($notes.vi); en = @($notes.en) }
     files   = [ordered]@{ x86_64 = [ordered]@{ url = $Url; size = (Get-Item $Msi).Length; sha256 = (Get-FileHash $Msi -Algorithm SHA256).Hash.ToLower() } }
 } | ConvertTo-Json -Depth 6 -Compress
-$hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($data))
-$signer = Get-Signer $blob
-$sig = $signer.SignHash($hash)
-if (-not $signer.VerifyHash($hash, $sig)) { throw 'Chữ ký vừa tạo không hợp lệ' }
-[IO.File]::WriteAllText("$Out\update.json", ([ordered]@{ data = $data; sig = (Get-Hex $sig) } | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))
+Write-Signed $data $blob "$Out\update.json"
 "Xong bản ${version}: $Out"
 "Tạo bản phát hành trên GitHub với thẻ v$version rồi tải lên: MayBooth-$version.msi và update.json"

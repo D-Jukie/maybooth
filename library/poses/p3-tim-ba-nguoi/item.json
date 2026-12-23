@@ -1,0 +1,28 @@
+{
+  "name": "Trái tim bộ ba",
+  "name_en": "Triple heart",
+  "people": 3,
+  "framing": "half",
+  "tip": "Hai bạn hai bên vòng tay tạo tim trên đầu bạn giữa, ở giữa giơ hai chữ V.",
+  "tip_en": "Outer friends arch arms into a heart above the middle friend flashing twin Vs.",
+  "heads": [
+    [
+      0.215,
+      0.39,
+      0.156,
+      7
+    ],
+    [
+      0.785,
+      0.39,
+      0.156,
+      -7
+    ],
+    [
+      0.5,
+      0.505,
+      0.16,
+      0
+    ]
+  ]
+}

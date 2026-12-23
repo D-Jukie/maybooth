@@ -1,6 +1,6 @@
 //! Gợi ý tạo dáng: chọn dáng hợp với số người và khoảng cách đang đứng, rồi hướng dẫn khớp vào hình.
 use crate::lang::{pick, tr, trf};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -22,6 +22,9 @@ pub struct Pose {
     pub tip_en: String,
     /// Từng khuôn mặt: tâm x, y, bề rộng (0..1 theo khung dáng vuông), độ nghiêng.
     pub heads: Vec<[f32; 4]>,
+    /// Thư mục riêng nếu tải từ thư viện hiệu ứng; None = có sẵn trong assets/poses.
+    #[serde(skip)]
+    pub dir: Option<PathBuf>,
 }
 
 impl Pose {
@@ -31,11 +34,21 @@ impl Pose {
     pub fn advice(&self) -> &str {
         pick(&self.tip, &self.tip_en)
     }
+    /// Đường dẫn cho `Composer::raster`.
+    pub fn thumb(&self) -> PathBuf {
+        self.dir.as_ref().map_or_else(|| format!("poses/thumbs/{}.svg", self.id).into(), |d| d.join("thumb.svg"))
+    }
+    pub fn guide(&self) -> PathBuf {
+        self.dir.as_ref().map_or_else(|| format!("poses/guides/{}.svg", self.id).into(), |d| d.join("guide.svg"))
+    }
+    pub fn valid(&self) -> bool {
+        (1..=6).contains(&self.people) && self.heads.len() == self.people && self.heads.iter().all(|h| h[..3].iter().all(|v| (0.0..=1.0).contains(v)) && h[2] > 0.02 && h[3].abs() <= 90.0)
+    }
 }
 
 pub fn load(assets: &Path) -> Vec<Pose> {
     let v: Vec<Pose> = std::fs::read_to_string(assets.join("poses/index.json")).ok().and_then(|s| serde_json::from_str(&s).map_err(|e| eprintln!("poses/index.json: {e}")).ok()).unwrap_or_default();
-    v.into_iter().filter(|p| p.people > 0 && p.heads.len() == p.people).collect()
+    v.into_iter().filter(Pose::valid).collect()
 }
 
 /// Đổi mặt từ toạ độ khung hình (chia cho chiều cao) sang khung dáng vuông đặt sát đáy, giữa ô ảnh.

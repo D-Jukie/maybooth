@@ -43,6 +43,7 @@ struct Surface {
     @location(3) data:vec4f,
     @location(4) @interpolate(flat) kind:u32,
     @location(5) @interpolate(flat) shell:f32,
+    @location(6) @interpolate(flat) imported:u32,
 }
 @vertex fn model(@location(0) p:vec3f,@location(1) normal:vec3f,@location(2) rgba:vec4f,@location(3) props:vec4u,
                  @location(4) x:vec4f,@location(5) y:vec4f,@location(6) z:vec4f,@location(7) origin:vec4f,@location(8) nose:vec4f)->Surface {
@@ -66,7 +67,7 @@ struct Surface {
     let uv=(origin.xy-g.rect.xy+origin.z*v.xy/w)/g.rect.zw;
     // Larger heads occlude smaller ones where silhouettes overlap.
     let depth=clamp(.5 + .115*v.z - .21*log2(origin.z/g.frame.z),.001,.999);
-    return Surface(vec4f(uv.x*2.-1.,1.-uv.y*2.,depth,1.)*w,p,rot*normal,rgba,vec4f(f32(props.x)/255.,x.w,origin.z,x.z),k,z.w);
+    return Surface(vec4f(uv.x*2.-1.,1.-uv.y*2.,depth,1.)*w,p,rot*normal,rgba,vec4f(f32(props.x)/255.,x.w*(1.-f32(props.z)/255.),origin.z,x.z),k,z.w,props.w);
 }
 fn probe(uv:vec2f)->vec3f {return textureSampleLevel(room,sm,uv,0.).rgb;}
 fn ggx(nl:f32,nv:f32,nh:f32,r:f32)->f32 {
@@ -114,7 +115,13 @@ fn ggx(nl:f32,nv:f32,nh:f32,r:f32)->f32 {
         base*=1.+amount*(grain+noise*.58);
         if fur {base+=vec3f(.075)*pow(1.-abs(dot(n,view)),2.);}
     }
-    if k==9u {
+    if k==9u && f.imported!=0u {
+        let uvw=(p.xy+p.z*vec2f(.61,.32))*vec2f(148.,325.);
+        let weave=sin(uvw.x)*sin(uvw.y);
+        base*=1.+.09*weave+.08*noise;
+        n=normalize(n+vec3f(weave,grain,noise)*.12);
+    }
+    if k==9u && f.imported==0u {
         let d=p.xz-vec2f(0.,.422);
         let a=atan2(d.x,d.y);
         let ribs=sin(a*72.);
@@ -133,7 +140,12 @@ fn ggx(nl:f32,nv:f32,nh:f32,r:f32)->f32 {
     if g.flags.w>.5 && p.z>.28 {
         // Hair in front of the far side of a brim or the rear of a crown.
         let matte=textureSampleLevel(mask,sm,uv,0.);
-        let behind=smoothstep(.42,.71,p.z);
+        var behind=smoothstep(.42,.71,p.z);
+        if f.imported!=0u {
+            // A turned hat still covers the hair on the near side.
+            let near=smoothstep(.08,.47,-f.data.w*sign(p.x));
+            behind*=1.-near*(1.-smoothstep(.72,1.05,p.z));
+        }
         alpha*=1.-behind*smoothstep(.18,.78,matte.g+matte.r);
     }
     if g.flags.y>.5 && k!=11u {
@@ -169,6 +181,13 @@ fn ggx(nl:f32,nv:f32,nh:f32,r:f32)->f32 {
     let env=mix(reflected,avg,rough*.73)+vec3f(.044+.38*saturate(-refl.y)+(.32+1.1*luma(upper))*box+.7*strip);
     let fresnel=pow(1.-nv,5.);
     if k>=5u && k<=7u {
+        if f.imported!=0u {
+            let amount=select(select(.34,.78,k==6u),.085,k==7u);
+            let opacity=clamp(amount+.52*fresnel+.06*box,.04,.98);
+            let tint=base*select(1.,.065,k==6u)*exposure;
+            let reflection=env*(.055+.32*fresnel)*(1.-.58*rough);
+            return vec4f(display(tint+reflection/opacity)*opacity,opacity)*alpha;
+        }
         if k==6u {
             // Neutral smoke gradient, with the room and a soft window in reflection.
             let down=smoothstep(-.128,.192,p.y);
@@ -214,6 +233,7 @@ fn ggx(nl:f32,nv:f32,nh:f32,r:f32)->f32 {
     if k==2u || k==3u {color*=.88+.12*saturate(-n.y+.5);}
     if k==8u {color+=base*(.07+.82*abs(refl.x))+.37*env*env;}
     if k==10u {color+=base*.21;}
+    if k==4u {color+=base*(.82+.14*sin(g.frame.w*2.));}
     if k==12u {color+=vec3f(.96,.59,.088)*(.68+.12*sin(g.frame.w*2.));}
     // Compress highlights without clipping white wool or straw in bright rooms.
     let bright=max(color-.78,vec3f(0.));

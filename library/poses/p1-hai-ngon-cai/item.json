@@ -1,0 +1,16 @@
+{
+  "name": "Hai ngón cái đỉnh",
+  "name_en": "Double thumbs up",
+  "people": 1,
+  "framing": "half",
+  "tip": "Giơ hai ngón cái ngang vai đầy năng lượng và cười rạng rỡ.",
+  "tip_en": "Flash an energetic double thumbs-up near your shoulders with a big grin.",
+  "heads": [
+    [
+      0.5,
+      0.265,
+      0.19,
+      6
+    ]
+  ]
+}

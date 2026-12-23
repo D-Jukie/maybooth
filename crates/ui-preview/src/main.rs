@@ -1,4 +1,5 @@
 mod art;
+mod effects;
 #[cfg(test)]
 mod tests;
 use slint::{
@@ -964,6 +965,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     wire_preview_shortcuts(&ui);
     ui.show()?;
     let args: Vec<_> = std::env::args().collect();
+    if args.iter().any(|arg| arg == "--effects") {
+        effects::previews(&ui, &win, &out)?;
+        ui.hide()?;
+        return Ok(());
+    }
     if args.iter().any(|arg| arg == "--updates") {
         update_previews(&ui, &win, &out)?;
         ui.hide()?;

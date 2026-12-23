@@ -1,0 +1,235 @@
+import { ListView } from "std-widgets.slint";
+import { Effects, EffectKind, EffectInfo, EffectState } from "../bridge.slint";
+import { Theme } from "../tokens.slint";
+import { Action, Icon, Label } from "controls.slint";
+import { UpdateBadge } from "updates.slint";
+
+// Only instantiated for visible loading states. No frame-rate animation needed.
+component BusyRing inherits Rectangle {
+    private property <int> step;
+    Timer {
+        interval: 100ms;
+        running: Effects.is-open;
+        triggered => { root.step = mod(root.step + 1, 8); }
+    }
+    for i in 8: Rectangle {
+        width: parent.width / 5; height: self.width;
+        x: (parent.width - self.width) * (1 + cos(i * 45deg)) / 2;
+        y: (parent.height - self.height) * (1 + sin(i * 45deg)) / 2;
+        background: Theme.accent.with-alpha(1 - 0.11 * mod(root.step + 8 - i, 8));
+        border-radius: Theme.r-pill;
+    }
+}
+
+component KindButton inherits Action {
+    in property <EffectKind> kind;
+    private property <bool> fresh: kind == EffectKind.filters ? Effects.new-filters :
+        kind == EffectKind.ar ? Effects.new-ar : Effects.new-poses;
+    width: 108px; height: 36px;
+    active: kind == Effects.kind; selectable: true; quiet: true;
+    label: kind == EffectKind.filters ? @tr("Bộ lọc") : kind == EffectKind.ar ? @tr("AR") : @tr("Dáng");
+    icon: kind == EffectKind.filters ? @image-url("../../../assets/icons/palette.svg") :
+        kind == EffectKind.ar ? @image-url("../../../assets/icons/glasses.svg") : @image-url("../../../assets/icons/pose.svg");
+    icon-size: 17px;
+    description: fresh ? @tr("{}, có hiệu ứng mới", self.label) : self.label;
+    if fresh: UpdateBadge { x: parent.width - 12px; y: 4px; }
+    clicked => { if !self.active { Effects.open(root.kind); } }
+}
+
+component EffectCard inherits Rectangle {
+    in property <EffectInfo> item;
+    callback release-focus();
+    private property <bool> fill: Effects.kind == EffectKind.filters;
+    private property <bool> outdated: item.state == EffectState.outdated;
+    private property <bool> installed: item.state == EffectState.installed || outdated;
+    background: Theme.surface-2;
+    border-radius: Theme.r-m;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: item.fresh ? @tr("{}, mới", item.name) : item.name;
+    Rectangle {
+        y: 0; height: parent.height - 104px;
+        background: root.fill || root.item.thumb.width == 0 ? Theme.surface-active : Theme.text.with-alpha(0.78);
+        if root.item.thumb.width > 0: Image {
+            source: root.item.thumb;
+            width: parent.width - (root.fill ? 0px : Theme.s-4);
+            height: parent.height - (root.fill ? 0px : Theme.s-4);
+            image-fit: root.fill ? cover : contain;
+        }
+        if root.item.thumb.width == 0: Icon {
+            source: @image-url("../../../assets/icons/image.svg"); colorize: Theme.text-3;
+        }
+        if root.item.fresh: Rectangle {
+            x: Theme.s-2; y: Theme.s-2;
+            width: badge.preferred-width + Theme.s-4; height: 22px;
+            background: Theme.accent-2; border-radius: Theme.r-pill;
+            badge := Label {
+                text: @tr("Mới"); font-size: Theme.t-xs; font-weight: 700;
+                color: Theme.on-accent; horizontal-alignment: center;
+            }
+        }
+    }
+    Label {
+        y: parent.height - 96px; height: 22px; width: parent.width - 2 * Theme.s-3;
+        text: root.item.name; font-weight: 600; font-size: Theme.t-m;
+    }
+    Label {
+        y: parent.height - 74px; height: 18px; width: parent.width - 2 * Theme.s-3;
+        text: root.item.detail; color: Theme.text-2;
+    }
+    HorizontalLayout {
+        y: parent.height - 48px; height: 36px;
+        width: parent.width - 2 * Theme.s-3; spacing: Theme.s-2;
+        if root.item.state == EffectState.available || root.outdated: Action {
+            horizontal-stretch: 1;
+            label: root.outdated ? @tr("Cập nhật") : @tr("Tải");
+            icon: root.outdated ? @image-url("../../../assets/icons/update.svg") : @image-url("../../../assets/icons/download.svg");
+            icon-size: 16px;
+            clicked => { root.release-focus(); Effects.download(root.item.id); }
+        }
+        if root.installed: Action {
+            horizontal-stretch: root.outdated ? 0 : 1;
+            primary: true; label: @tr("Dùng");
+            clicked => { Effects.use(root.item.id); }
+        }
+        if root.installed: Action {
+            width: 36px;
+            icon: @image-url("../../../assets/icons/trash.svg"); icon-size: 16px;
+            description: @tr("Xoá khỏi máy"); danger: self.hovered;
+            clicked => { root.release-focus(); Effects.remove(root.item.id); }
+        }
+        if root.item.state == EffectState.downloading: HorizontalLayout {
+            accessible-role: progress-indicator; accessible-label: @tr("Đang tải");
+            spacing: Theme.s-2; alignment: center;
+            Rectangle { width: 18px; BusyRing { height: 18px; } }
+            Label { text: @tr("Đang tải"); color: Theme.text-2; }
+        }
+        if root.item.state == EffectState.unsupported: Label {
+            text: @tr("Cần bản app mới hơn"); horizontal-alignment: center; color: Theme.warning;
+        }
+    }
+}
+
+component RetryButton inherits Action {
+    label: @tr("Thử lại"); icon: @image-url("../../../assets/icons/refresh.svg");
+    icon-size: 16px; height: 36px;
+}
+
+export component EffectsDialog inherits Rectangle {
+    in property <bool> foreground: true;
+    private property <EffectKind> kind: Effects.kind;
+    private property <bool> empty: Effects.items.length == 0;
+    private property <bool> failed: Effects.error != "";
+    private property <bool> busy: empty && Effects.loading;
+    background: Theme.scrim;
+    init => { if root.foreground { scope.focus(); } }
+    changed foreground => { if root.foreground { scope.focus(); } }
+    changed kind => {
+        if (root.foreground && !filters.has-focus && !ar.has-focus && !poses.has-focus) { scope.focus(); }
+        grid.content-y = 0px;
+    }
+    TouchArea {
+        clicked => { Effects.close(); }
+        scroll-event(e) => { return accept; }
+    }
+    scope := FocusScope {
+        enabled: root.foreground; focus-on-tab-navigation: false;
+        width: min(900px, root.width * 0.76); height: root.height * 0.8;
+        // The tabs and close button bookend the native Tab order, including virtual rows.
+        capture-key-pressed(e) => {
+            if (!root.empty && (e.text == Key.PageUp || e.text == Key.PageDown || e.text == Key.Home || e.text == Key.End)) {
+                scope.focus();
+                let bottom = min(0px, grid.visible-height - grid.content-height);
+                let page = e.text == Key.PageUp ? grid.visible-height : -grid.visible-height;
+                grid.content-y = e.text == Key.Home ? 0px : e.text == Key.End ? bottom :
+                    clamp(grid.content-y + page, bottom, 0px);
+                return accept;
+            }
+            if (e.text == Key.Backtab || (e.text == Key.Tab && e.modifiers.shift)) {
+                if (scope.has-focus || filters.has-focus) { close.focus-control(); return accept; }
+            } else if (e.text == Key.Tab && (scope.has-focus || close.has-focus)) {
+                filters.focus-control();
+                return accept;
+            }
+            return reject;
+        }
+        Rectangle {
+            background: Theme.surface; border-radius: Theme.r-l;
+            border-width: 1px; border-color: Theme.line-strong;
+            accessible-role: groupbox; accessible-label: @tr("Thư viện hiệu ứng");
+            TouchArea { scroll-event(e) => { return accept; } }
+            title := Label {
+                x: Theme.s-5; y: 0; height: 76px;
+                text: @tr("Thư viện hiệu ứng"); font-size: Theme.t-l; font-weight: 600;
+            }
+            HorizontalLayout {
+                // Centered, but never over the title in a small window.
+                x: max((parent.width - self.width) / 2, title.x + title.preferred-width + Theme.s-4);
+                y: 20px; height: 36px; width: self.preferred-width;
+                spacing: Theme.s-1;
+                filters := KindButton { kind: EffectKind.filters; }
+                ar := KindButton { kind: EffectKind.ar; }
+                poses := KindButton { kind: EffectKind.poses; }
+            }
+            if root.failed && !root.empty: Rectangle {
+                y: 76px; height: 44px; width: parent.width - 2 * Theme.s-5;
+                background: Theme.warning.with-alpha(0.1); border-radius: Theme.r-s;
+                HorizontalLayout {
+                    padding-left: Theme.s-3; padding-right: Theme.s-1; spacing: Theme.s-2;
+                    Rectangle { width: 18px; Icon { source: @image-url("../../../assets/icons/info.svg"); colorize: Theme.warning; } }
+                    Label { text: Effects.error; horizontal-stretch: 1; }
+                    RetryButton { quiet: true; clicked => { scope.focus(); Effects.retry(); } }
+                }
+            }
+            grid := ListView {
+                visible: !root.empty;
+                x: Theme.s-5; width: parent.width - self.x - Theme.s-2;
+                y: 76px + (root.failed ? 56px : 0px); height: parent.height - self.y - Theme.s-3;
+                horizontal-scrollbar-policy: always-off;
+                // A mouse scroll can recycle the row that held keyboard focus.
+                scrolled => { if root.foreground { scope.focus(); } }
+                private property <length> cell: (self.width - Theme.s-4 - 2 * Theme.s-3) / 3;
+                private property <length> row-height: min(278px, self.height / (self.height >= 690px ? 3 : 2));
+                for row in ceil(Effects.items.length / 3): Rectangle {
+                    width: grid.width - Theme.s-4; height: grid.row-height;
+                    for col in 3: Rectangle {
+                        private property <int> idx: row * 3 + col;
+                        x: col * (grid.cell + Theme.s-3); width: grid.cell;
+                        y: 0; height: grid.row-height - Theme.s-3;
+                        if idx < Effects.items.length: EffectCard {
+                            item: Effects.items[idx];
+                            release-focus => { scope.focus(); }
+                        }
+                    }
+                }
+            }
+            if root.empty: VerticalLayout {
+                y: 76px; height: parent.height - self.y - Theme.s-5;
+                width: min(500px, parent.width - 2 * Theme.s-5);
+                alignment: center; spacing: Theme.s-4;
+                Rectangle {
+                    height: 36px;
+                    if root.busy: BusyRing { width: 32px; height: 32px; }
+                    if !root.busy: Icon {
+                        width: 34px; colorize: root.failed ? Theme.warning : Theme.text-3;
+                        source: root.failed ? @image-url("../../../assets/icons/info.svg") : @image-url("../../../assets/icons/sparkles.svg");
+                    }
+                }
+                Label {
+                    text: root.busy ? @tr("Đang tải danh sách…") : root.failed ? Effects.error : @tr("Chưa có hiệu ứng nào trong mục này");
+                    horizontal-alignment: center; color: Theme.text-2; wrap: word-wrap;
+                }
+                if root.failed && !root.busy: Rectangle {
+                    height: 36px;
+                    RetryButton { width: self.preferred-width; clicked => { scope.focus(); Effects.retry(); } }
+                }
+            }
+            close := Action {
+                x: parent.width - self.width - Theme.s-4; y: 20px;
+                width: 36px; height: 36px; quiet: true;
+                icon: @image-url("../../../assets/icons/close.svg"); description: @tr("Đóng");
+                clicked => { Effects.close(); }
+            }
+        }
+    }
+}

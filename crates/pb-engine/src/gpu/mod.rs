@@ -260,6 +260,7 @@ pub struct Job<'a> {
 
 pub struct Ar3dJob<'a> {
     pub item: &'a str,
+    pub model: Option<&'a std::sync::Arc<ar3d::Model3d>>,
     pub heads: &'a [Head<'a>],
     pub time: f32,
 }
@@ -288,7 +289,8 @@ pub struct Pipeline {
     ar3d: Option<Ar3d>,
     lut: Texture,
     lut_view: TextureView,
-    lut_id: &'static str,
+    /// Bộ lọc đang nằm trong LUT (địa chỉ của `Look`).
+    lut_of: usize,
     tg: Option<Targets>,
     src: Option<Source>,
     verts: Vec<MaskVertex>,
@@ -385,7 +387,7 @@ impl Pipeline {
             ar3d: None,
             lut_view: lut.create_view(&Default::default()),
             lut,
-            lut_id: "",
+            lut_of: 0,
             pipes,
             dev: dev.clone(),
             queue: queue.clone(),
@@ -463,8 +465,9 @@ impl Pipeline {
     /// Render một khung; trả về texture kết quả RGBA8 (dùng luân phiên).
     pub fn render(&mut self, job: &Job) -> Texture {
         self.set_frame(job.frame);
-        if self.lut_id != job.look.id {
-            self.lut_id = job.look.id;
+        let of = std::ptr::from_ref(job.look) as usize;
+        if self.lut_of != of {
+            self.lut_of = of;
             let n = LUT_N as u32;
             self.queue.write_texture(
                 self.lut.as_image_copy(),
@@ -678,7 +681,7 @@ impl Pipeline {
         if let Some(j) = job.ar3d.as_ref().filter(|j| !j.heads.is_empty()) {
             let copy = t.scene.get_or_init(|| make(&self.dev, "scene", t.w, t.h, U8, TextureUsages::COPY_DST));
             enc.copy_texture_to_texture(out.tex.as_image_copy(), copy.tex.as_image_copy(), out.tex.size());
-            let input = ar3d::Input { size: [t.w, t.h], heads: j.heads, item: j.item, scene: &copy.view, mask: &t.mask.view, time: j.time };
+            let input = ar3d::Input { size: [t.w, t.h], heads: j.heads, item: j.item, scene: &copy.view, mask: &t.mask.view, time: j.time, model: j.model };
             self.ar3d.get_or_insert_with(|| Ar3d::new(&self.dev, &self.queue)).render(&self.dev, &self.queue, &mut enc, &input, &out.view);
         }
         self.queue.submit([enc.finish()]);

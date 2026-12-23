@@ -7,7 +7,7 @@
 //!
 //! Điểm mốc chạy đồng bộ nên son/dáng mặt luôn khớp đúng khung đang hiện; phần nặng chạy nền.
 use crate::ai::*;
-use crate::ar3d::{Ar3d, Head};
+use crate::ar3d::{Ar3d, Fit, Head, Model3d};
 use crate::compose::{Composer, Layout, fit_shot};
 use crate::filters;
 use crate::frame::{Frame, Mailbox};
@@ -16,11 +16,11 @@ use crate::gpu::*;
 use crate::hand::{Hand, HandFinder, Trigger};
 use crate::params::{P, Params};
 use crate::tone::Tone;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, Weak};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, PartialEq)]
@@ -88,15 +88,67 @@ pub struct ArDef {
     pub name: String,
     #[serde(default)]
     name_en: String,
+    #[serde(default)]
     parts: Vec<ArFilePart>,
+    /// Mô hình 3D (chỉ có ở phụ kiện tải từ thư viện hiệu ứng).
+    #[serde(default)]
+    model: Option<String>,
+    #[serde(default)]
+    fit: Fit,
+    /// Thư mục riêng nếu tải từ thư viện hiệu ứng; None = có sẵn trong assets/ar.
+    #[serde(skip)]
+    dir: Option<PathBuf>,
 }
 
 impl ArDef {
     pub fn label(&self) -> &str {
         crate::lang::pick(&self.name, &self.name_en)
     }
-    pub fn first_svg(&self) -> String {
-        format!("ar/{}", self.parts.first().map(|p| p.svg.as_str()).unwrap_or(""))
+    /// Đường dẫn cho `Composer::raster`.
+    fn path(&self, file: &str) -> PathBuf {
+        self.dir.as_ref().map_or_else(|| Path::new("ar").join(file), |d| d.join(file))
+    }
+    pub fn first_svg(&self) -> PathBuf {
+        self.path(self.parts.first().map_or("", |p| p.svg.as_str()))
+    }
+    fn first_file(&self) -> PathBuf {
+        self.path(self.model.as_deref().unwrap_or(""))
+    }
+    /// Có sẵn trong app (không phải tải từ thư viện hiệu ứng).
+    pub fn built_in(&self) -> bool {
+        self.dir.is_none()
+    }
+    pub fn solid(&self) -> bool {
+        self.model.is_some()
+    }
+    /// Phụ kiện tải từ thư viện: thông số lấy từ `spec`, tệp nằm trong `dir`.
+    pub fn from_spec(id: &str, spec: &serde_json::Value, dir: &Path) -> Result<Self> {
+        #[derive(serde::Deserialize)]
+        struct Body {
+            name: String,
+            #[serde(default)]
+            name_en: String,
+            #[serde(default)]
+            parts: Vec<ArFilePart>,
+            #[serde(default)]
+            model: Option<String>,
+            #[serde(default)]
+            fit: Fit,
+        }
+        let b: Body = serde_json::from_value(spec.clone())?;
+        anyhow::ensure!(b.model.is_some() == b.parts.is_empty(), "cần đúng một trong hai: parts hoặc model");
+        anyhow::ensure!(b.parts.iter().all(|p| (0.02..=4.0).contains(&p.width) && p.dx.abs() <= 3.0 && p.dy.abs() <= 3.0), "vị trí phụ kiện vượt giới hạn");
+        Ok(Self { id: id.to_owned(), name: b.name, name_en: b.name_en, parts: b.parts, model: b.model, fit: b.fit, dir: Some(dir.to_owned()) })
+    }
+    /// Đọc và dựng mô hình 3D; None = phụ kiện hình phẳng.
+    pub fn load_model(&self) -> Result<Option<Model3d>> {
+        let Some(m) = &self.model else { return Ok(None) };
+        let p = self.path(m);
+        Model3d::load(&std::fs::read(&p).with_context(|| p.display().to_string())?, self.fit).map(Some)
+    }
+    /// Mọi tệp hình mà phụ kiện này cần.
+    pub fn files(&self) -> impl Iterator<Item = &str> {
+        self.parts.iter().map(|p| p.svg.as_str()).chain(self.model.as_deref())
     }
 }
 
@@ -107,6 +159,11 @@ pub fn load_ar(assets: &Path) -> Vec<ArDef> {
 #[derive(Default)]
 struct ArSet {
     id: String,
+    /// Lần đăng ký phụ kiện mà bộ này được nạp (xem `Shared::ar_gen`).
+    lot: u64,
+    /// Vẽ bằng `ar3d`: phụ kiện 3D có sẵn, hoặc `model`.
+    solid: bool,
+    model: Option<Arc<Model3d>>,
     parts: Vec<ArPart>,
     sprites: Vec<ArSprite>,
 }
@@ -240,6 +297,11 @@ struct Shared {
     seg_us: AtomicU64,
     scene: Mutex<Option<Arc<Scene>>>,
     gesture: AtomicBool,
+    /// Mọi phụ kiện AR; `ar_gen` tăng mỗi lần danh sách đổi để các luồng nạp lại.
+    ar: Mutex<Vec<ArDef>>,
+    ar_gen: AtomicU64,
+    /// Mô hình 3D đang dùng, để hai luồng không giữ hai bản.
+    ar_model: Mutex<Option<(PathBuf, Weak<Model3d>)>>,
 }
 
 pub struct Engine {
@@ -272,6 +334,9 @@ impl Engine {
             seg_us: AtomicU64::new(0),
             scene: Mutex::new(None),
             gesture: AtomicBool::new(false),
+            ar: Mutex::new(load_ar(&paths.assets)),
+            ar_gen: AtomicU64::new(1),
+            ar_model: Mutex::new(None),
         });
         let mailbox = Arc::new(Mailbox::default());
         let models = paths.assets.join("models");
@@ -280,8 +345,8 @@ impl Engine {
         let mut threads = Vec::new();
         {
             let (sh, ev, models) = (sh.clone(), ev.clone(), models.clone());
-            let (defs, comp) = (load_ar(&paths.assets), composer.clone());
-            threads.push(std::thread::Builder::new().name("slow".into()).spawn(move || guard(&ev.clone(), "phân tích ảnh", || slow_loop(&sh, &models, still_pl, &defs, &comp, &ev)))?);
+            let comp = composer.clone();
+            threads.push(std::thread::Builder::new().name("slow".into()).spawn(move || guard(&ev.clone(), "phân tích ảnh", || slow_loop(&sh, &models, still_pl, &comp, &ev)))?);
         }
         {
             let (sh, ev, models) = (sh.clone(), ev.clone(), models.clone());
@@ -289,10 +354,9 @@ impl Engine {
         }
         {
             let (sh, mb, ev) = (sh.clone(), mailbox.clone(), ev);
-            let defs = load_ar(&paths.assets);
             threads.push(std::thread::Builder::new().name("live".into()).spawn(move || {
                 boost_thread();
-                guard(&ev.clone(), "xử lý trực tiếp", || live_loop(&sh, &mb, &models, pl, &defs, &composer, &*ev))
+                guard(&ev.clone(), "xử lý trực tiếp", || live_loop(&sh, &mb, &models, pl, &composer, &*ev))
             })?);
         }
         Ok(Self { sh, mailbox, gpu: gpu.clone(), threads })
@@ -300,6 +364,13 @@ impl Engine {
 
     pub fn update(&self, f: impl FnOnce(&mut Settings)) {
         f(&mut self.sh.settings.lock().unwrap());
+        self.sh.version.fetch_add(1, Relaxed);
+        self.mailbox.wake();
+    }
+    /// Đổi danh sách phụ kiện AR (vừa tải thêm hoặc xoá bớt). Món đang dùng được nạp lại ngay ở khung kế tiếp.
+    pub fn set_ar(&self, defs: Vec<ArDef>) {
+        *self.sh.ar.lock().unwrap() = defs;
+        self.sh.ar_gen.fetch_add(1, Relaxed);
         self.sh.version.fetch_add(1, Relaxed);
         self.mailbox.wake();
     }
@@ -473,7 +544,7 @@ struct SlowAi {
     styler: Lazy<Styler>,
 }
 
-fn slow_loop(sh: &Shared, models: &Path, mut pl: Pipeline, defs: &[ArDef], comp: &Composer, ev: &Arc<dyn Events>) -> Result<()> {
+fn slow_loop(sh: &Shared, models: &Path, mut pl: Pipeline, comp: &Composer, ev: &Arc<dyn Events>) -> Result<()> {
     let mut ai = SlowAi {
         det: Detector::new(&models.join("face_yunet.onnx"))?,
         seg: Lazy::new(models.join("selfie_multiclass.onnx"), |p| Segmenter::new(p)),
@@ -511,8 +582,8 @@ fn slow_loop(sh: &Shared, models: &Path, mut pl: Pipeline, defs: &[ArDef], comp:
         match work {
             Work::Idle => pl.release(),
             Work::Shot(j) => {
-                if ar.id != j.settings.ar {
-                    ar = load_ar_set(&j.settings.ar, defs, comp, &pl);
+                if ar.stale(sh, &j.settings.ar) {
+                    ar = ArSet::load(sh, &j.settings.ar, comp, &pl);
                 }
                 let r = match j.source {
                     ShotSource::New { scenes, focus, masc, tone } => develop(&mut ai, scenes, &focus, &masc, tone, j.settings.mirror).map(Arc::new),
@@ -645,7 +716,7 @@ fn draw(pl: &mut Pipeline, v: &View) -> wgpu::Texture {
     let mut verts: Vec<ArVertex> = Vec::new();
     let mut calls = Vec::new();
     let mut warped: Vec<Pts> = Vec::new();
-    let solid = !s.compare && Ar3d::has(&s.ar);
+    let solid = !s.compare && v.ar.solid;
     if !s.compare && (solid || !v.ar.parts.is_empty()) {
         let mut ops = Vec::new();
         warps(&geoms, &params, &mut ops);
@@ -682,18 +753,37 @@ fn draw(pl: &mut Pipeline, v: &View) -> wgpu::Texture {
         seed: v.seed,
         wb,
         makeup: s.style != Style::NoMakeup,
-        ar3d: solid.then_some(Ar3dJob { item: &s.ar, heads: &heads, time: v.time }),
+        ar3d: solid.then_some(Ar3dJob { item: &s.ar, model: v.ar.model.as_ref(), heads: &heads, time: v.time }),
         ..Job::new(f, &geoms, &params)
     })
 }
 
-fn load_ar_set(id: &str, defs: &[ArDef], c: &Composer, pl: &Pipeline) -> ArSet {
-    let mut set = ArSet { id: id.to_owned(), ..Default::default() };
-    if Ar3d::has(id) {
-        return set;
+impl ArSet {
+    fn stale(&self, sh: &Shared, id: &str) -> bool {
+        self.id != id || self.lot != sh.ar_gen.load(Relaxed)
     }
-    for p in defs.iter().find(|d| d.id == id).map(|d| d.parts.as_slice()).unwrap_or_default() {
-        if let Some(pm) = c.raster(&format!("ar/{}", p.svg), 512) {
+    fn load(sh: &Shared, id: &str, c: &Composer, pl: &Pipeline) -> Self {
+        let lot = sh.ar_gen.load(Relaxed);
+        let def = sh.ar.lock().unwrap().iter().find(|d| d.id == id).cloned();
+        let mut set = load_ar_set(id, def.as_ref(), c, pl);
+        set.lot = lot;
+        let Some(d) = def.filter(|d| d.solid() && !set.solid) else { return set };
+        let path = d.first_file();
+        let mut kept = sh.ar_model.lock().unwrap();
+        set.model = kept.as_ref().filter(|k| k.0 == path).and_then(|k| k.1.upgrade()).or_else(|| {
+            let m = Arc::new(d.load_model().map_err(|e| eprintln!("{id}: {e:#}")).ok()??);
+            *kept = Some((path, Arc::downgrade(&m)));
+            Some(m)
+        });
+        set.solid = set.model.is_some();
+        set
+    }
+}
+fn load_ar_set(id: &str, def: Option<&ArDef>, c: &Composer, pl: &Pipeline) -> ArSet {
+    let mut set = ArSet { id: id.to_owned(), solid: Ar3d::has(id), ..Default::default() };
+    let Some(d) = def.filter(|_| !set.solid) else { return set };
+    for p in &d.parts {
+        if let Some(pm) = c.raster(d.path(&p.svg), 512) {
             set.parts.push(ArPart { anchor: p.anchor, width: p.width, dx: p.dx, dy: p.dy, ratio: pm.height() as f32 / pm.width() as f32 });
             set.sprites.push(pl.sprite(pm.width(), pm.height(), pm.data()));
         }
@@ -715,12 +805,12 @@ fn positions(faces: &[Face]) -> FacePos {
 }
 
 /// (cần tách da/tóc, cần tách nền kỹ, đang thay/xoá nền rõ rệt)
-fn needs_mask(s: &Settings) -> (bool, bool, bool) {
+fn needs_mask(s: &Settings, solid_ar: bool) -> (bool, bool, bool) {
     let g = |p| s.params.get(p) != 0.0;
     let bg = s.background > 0 || s.backdrop.is_some() || g(P::BGBLUR) || g(P::BGDIM) || g(P::BGSAT);
     let skin = [P::SMOOTH, P::BLEMISH, P::EVEN, P::WHITEN, P::ROSY, P::UNDEREYE, P::BLUSH, P::CONTOUR, P::SHARPEN].into_iter().any(g);
     let person = bg || g(P::FOCUS);
-    (person || skin || Ar3d::has(&s.ar), person, bg)
+    (person || skin || solid_ar, person, bg)
 }
 
 /// Theo dõi chiều ảnh: hỏi bộ dò mặt hướng nào mới là đứng thẳng, đủ phiếu liên tiếp thì đề nghị xoay.
@@ -818,7 +908,7 @@ impl Burst {
     }
 }
 
-fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, defs: &[ArDef], comp: &Composer, ev: &dyn Events) -> Result<()> {
+fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, comp: &Composer, ev: &dyn Events) -> Result<()> {
     let mut tracker = Tracker::new(&models.join("face_landmarks.onnx"))?;
     let mut ar = Arc::new(ArSet { id: "none".into(), ..Default::default() });
     let mut history: VecDeque<(u64, FacePos)> = VecDeque::new();
@@ -961,8 +1051,8 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, defs: &
         let now = Instant::now();
         let s = sh.settings.lock().unwrap().clone();
         let f = &scene.frame;
-        if ar.id != s.ar {
-            ar = Arc::new(load_ar_set(&s.ar, defs, comp, &pl));
+        if ar.stale(sh, &s.ar) {
+            ar = Arc::new(ArSet::load(sh, &s.ar, comp, &pl));
         }
         if mirror.replace(s.mirror) != Some(s.mirror) {
             pl.reset_history();
@@ -995,7 +1085,7 @@ fn live_loop(sh: &Shared, mb: &Mailbox, models: &Path, mut pl: Pipeline, defs: &
         }
 
         // Giao việc cho luồng chậm khi nó rảnh.
-        let (want_mask, want_matte, want_bg) = needs_mask(&s);
+        let (want_mask, want_matte, want_bg) = needs_mask(&s, ar.solid);
         if still.is_none() {
             let pos = positions(&scene.faces);
             // Đang cử động hoặc đang tách nền thì cập nhật mặt nạ dày hơn; đứng yên thì tiết kiệm CPU.
@@ -1288,8 +1378,20 @@ mod tests {
         check(&Settings { compare: true, ..Default::default() }, &none, &faces, "so sánh");
         let mut p2 = Pipeline::new(&gpu.device, &gpu.queue, 1);
         for d in load_ar(&root().join("assets")) {
-            let set = load_ar_set(&d.id, std::slice::from_ref(&d), &c, &p2);
+            let set = load_ar_set(&d.id, Some(&d), &c, &p2);
             assert!(Ar3d::has(&d.id) != !set.parts.is_empty(), "{}: phải có đúng một bản 2D hoặc 3D", d.id);
+            let s = Settings { ar: d.id.clone(), ..Default::default() };
+            draw(&mut p2, &View { f: &f, faces: &faces, focus: &[1.0], masc: &[0.0], tone: &Tone::default(), s: &s, ar: &set, seg: false, motion: &[], matte_motion: &[], temporal: false, seed: 0.1, time: 0.5 });
+        }
+        // Phụ kiện trong thư viện hiệu ứng đi qua đúng đường vẽ như khi tải về.
+        for e in std::fs::read_dir(root().join("library/ar")).into_iter().flatten().flatten() {
+            let dir = e.path();
+            let i = crate::effects::author(&dir, crate::effects::Kind::Ar).unwrap();
+            let crate::effects::Effect::Ar(d) = i.build(&dir).unwrap() else { unreachable!() };
+            let mut set = load_ar_set(&d.id, Some(&d), &c, &p2);
+            set.model = d.load_model().unwrap_or_else(|e| panic!("{}: {e:#}", d.id)).map(Arc::new);
+            set.solid = set.model.is_some();
+            assert!(set.solid != !set.parts.is_empty(), "{}", d.id);
             let s = Settings { ar: d.id.clone(), ..Default::default() };
             draw(&mut p2, &View { f: &f, faces: &faces, focus: &[1.0], masc: &[0.0], tone: &Tone::default(), s: &s, ar: &set, seg: false, motion: &[], matte_motion: &[], temporal: false, seed: 0.1, time: 0.5 });
         }

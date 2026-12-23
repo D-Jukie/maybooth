@@ -1,5 +1,6 @@
 import { Theme } from "../tokens.slint";
-import { Booth } from "../bridge.slint";
+import { Booth, Effects } from "../bridge.slint";
+import { UpdateBadge } from "updates.slint";
 import { BackdropChoices } from "backdrops.slint";
 import { Label, Hit, Icon, Scale, Action, Switch } from "controls.slint";
 import { Gallery, Collection } from "gallery.slint";
@@ -8,6 +9,7 @@ import { ScrollView } from "std-widgets.slint";
 export component Tabs inherits Rectangle {
     in property <[string]> names;
     in property <[image]> icons;
+    in property <[bool]> badges;
     in-out property <int> current;
     // Give the longer first label a little more space in the six-tab bar.
     private property <length> extra: names.length == 6 ? Theme.s-3 : 0px;
@@ -33,7 +35,12 @@ export component Tabs inherits Rectangle {
             width: parent.width - 12px; height: 3px; y: parent.height - self.height;
             background: Theme.accent; border-radius: Theme.r-pill;
         }
-        touch := Hit { label: name; clicked => { root.current = i; } }
+        private property <bool> fresh: i < root.badges.length && root.badges[i];
+        if fresh: UpdateBadge { x: parent.width / 2 + 8px; y: 9px; }
+        touch := Hit {
+            label: fresh ? @tr("{}, có hiệu ứng mới", name) : name;
+            clicked => { root.current = i; }
+        }
     }
 }
 
@@ -140,10 +147,12 @@ export component Adjustments inherits Rectangle {
     in-out property <int> tab;
     in property <bool> editing;
     private property <[string]> tools: [@tr("Làm đẹp"), @tr("Bộ lọc"), @tr("Màu"), @tr("Nền"), @tr("AR")];
+    private property <[bool]> badges: [false, Effects.new-filters, false, false, Effects.new-ar, Effects.new-poses];
     private property <length> nav-height: editing ? 52px : 72px;
     background: Theme.surface;
     if !editing: Tabs {
         y: 0; current <=> root.tab;
+        badges: root.badges;
         names: [@tr("Làm đẹp"), @tr("Bộ lọc"), @tr("Màu"), @tr("Nền"), @tr("AR"), @tr("Dáng")];
         icons: [@image-url("../../../assets/icons/sparkles.svg"), @image-url("../../../assets/icons/palette.svg"),
             @image-url("../../../assets/icons/sliders.svg"), @image-url("../../../assets/icons/blur.svg"),
@@ -154,6 +163,8 @@ export component Adjustments inherits Rectangle {
         padding-left: Theme.s-3; padding-right: Theme.s-3; spacing: Theme.s-1;
         for name[i] in root.tools: Action {
             quiet: true; active: root.tab == i; label: name; horizontal-stretch: 1;
+            description: root.badges[i] ? @tr("{}, có hiệu ứng mới", name) : name;
+            if root.badges[i]: UpdateBadge { x: parent.width - 10px; y: 2px; }
             clicked => { root.tab = i; }
         }
     }

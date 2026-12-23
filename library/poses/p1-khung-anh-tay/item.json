@@ -1,0 +1,16 @@
+{
+  "name": "Khung ảnh tay",
+  "name_en": "Hand photo frame",
+  "people": 1,
+  "framing": "half",
+  "tip": "Dùng hai tay tạo hai chữ L ngược nhau đóng khung quanh khuôn mặt.",
+  "tip_en": "Form opposing L-shapes with both hands to frame your face like a lens.",
+  "heads": [
+    [
+      0.5,
+      0.32,
+      0.195,
+      -3
+    ]
+  ]
+}

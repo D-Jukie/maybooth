@@ -1,0 +1,35 @@
+# Kiểm tra hiệu ứng trong library/ của pull request. Không cần và không có khoá ký.
+name: Thư viện hiệu ứng
+on:
+  pull_request:
+    paths: ['library/**']
+  push:
+    branches: [main]
+    paths: ['library/**', '.github/workflows/library.yml']
+permissions:
+  contents: read
+concurrency:
+  group: library-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+      - name: Không sửa library.json / library.json must not change
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- library/library.json; then
+            echo "::error file=library/library.json::Đừng sửa library.json, tệp này được ký khi phát hành. / Do not edit library.json, it is signed at release time."
+            exit 1
+          fi
+      - name: Kiểm tra hiệu ứng / Check effects
+        shell: bash
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal
+          cargo +stable-x86_64-pc-windows-msvc run --quiet -p pb-engine --example library -- .

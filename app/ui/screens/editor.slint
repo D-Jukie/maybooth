@@ -1,4 +1,4 @@
-import { Booth } from "../bridge.slint";
+import { Booth, Effects } from "../bridge.slint";
 import { Theme } from "../tokens.slint";
 import { Canvas } from "../components/canvas.slint";
 import { Label, Icon, Action, Hit } from "../components/controls.slint";
@@ -78,6 +78,7 @@ export component EditorScreen inherits Rectangle {
         x: parent.width - self.width; width: clamp(root.width * 0.266, 340px, 380px);
         tabs := Tabs {
             y: 0; current <=> root.tab;
+            badges: [false, Effects.new-filters || Effects.new-ar, false, false];
             names: [@tr("Khung ảnh"), @tr("Chỉnh ảnh"), @tr("Nhãn dán"), @tr("Chữ")];
             icons: [@image-url("../../../assets/icons/frame.svg"), @image-url("../../../assets/icons/sliders.svg"),
                 @image-url("../../../assets/icons/sticker.svg"), @image-url("../../../assets/icons/text.svg")];

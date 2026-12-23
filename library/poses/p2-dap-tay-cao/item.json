@@ -1,0 +1,22 @@
+{
+  "name": "Đập tay ăn mừng",
+  "name_en": "High five",
+  "people": 2,
+  "framing": "half",
+  "tip": "Giơ tay trong lên cao đập tay ở giữa khung hình thật vui.",
+  "tip_en": "Raise your inner hands high for an upbeat high-five in the center.",
+  "heads": [
+    [
+      0.27,
+      0.325,
+      0.178,
+      7
+    ],
+    [
+      0.73,
+      0.325,
+      0.178,
+      -7
+    ]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Cùng chống cằm",
+  "name_en": "Twin chin rest",
+  "people": 2,
+  "framing": "close",
+  "tip": "Cả hai nghiêng nhẹ đầu vào nhau, áp bàn tay đỡ dưới cằm.",
+  "tip_en": "Lean gently toward each other with a palm resting softly under your chin.",
+  "heads": [
+    [
+      0.33,
+      0.365,
+      0.236,
+      11
+    ],
+    [
+      0.67,
+      0.365,
+      0.236,
+      -11
+    ]
+  ]
+}

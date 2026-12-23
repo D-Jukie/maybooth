@@ -3,6 +3,7 @@ pub mod ar3d;
 pub mod bench;
 pub mod camera;
 pub mod compose;
+pub mod effects;
 pub mod engine;
 pub mod filters;
 pub mod frame;

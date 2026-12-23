@@ -795,3 +795,48 @@ msgstr "Stay"
 
 msgid "Ứng dụng sẽ đóng rồi tự mở lại. Ảnh và cài đặt của bạn được giữ nguyên."
 msgstr "The app will close and restart. Your photos and settings will be kept."
+
+msgid "Thư viện hiệu ứng"
+msgstr "Effect library"
+
+msgid "Thêm bộ lọc"
+msgstr "Add filters"
+
+msgid "Thêm AR"
+msgstr "Add AR"
+
+msgid "Thêm dáng"
+msgstr "Add poses"
+
+msgid "{}, có hiệu ứng mới"
+msgstr "{}, new effects available"
+
+msgid "{}, mới"
+msgstr "{}, new"
+
+msgid "Mới"
+msgstr "New"
+
+msgid "Tải"
+msgstr "Download"
+
+msgid "Đang tải"
+msgstr "Downloading"
+
+msgid "Dùng"
+msgstr "Use"
+
+msgid "Cập nhật"
+msgstr "Update"
+
+msgid "Xoá khỏi máy"
+msgstr "Remove from device"
+
+msgid "Cần bản app mới hơn"
+msgstr "Requires a newer app version"
+
+msgid "Đang tải danh sách…"
+msgstr "Loading effects…"
+
+msgid "Chưa có hiệu ứng nào trong mục này"
+msgstr "No effects in this category yet"

@@ -1,0 +1,22 @@
+{
+  "name": "Tai thỏ sau đầu",
+  "name_en": "Bunny ears prank",
+  "people": 2,
+  "framing": "close",
+  "tip": "Người trái cười thật hiền, người phải lén giơ chữ V sau đầu bạn.",
+  "tip_en": "Left friend smiles sweetly while the right sneaks bunny ears behind their head.",
+  "heads": [
+    [
+      0.33,
+      0.445,
+      0.232,
+      4
+    ],
+    [
+      0.695,
+      0.405,
+      0.232,
+      -9
+    ]
+  ]
+}

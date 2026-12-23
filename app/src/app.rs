@@ -2,6 +2,7 @@
 //! việc nặng chạy ở luồng khác rồi gửi kết quả về bằng `on_ui`.
 mod backdrops;
 mod check;
+mod effects;
 mod library;
 mod settings;
 mod shortcuts;
@@ -83,6 +84,8 @@ struct Coach {
     people: usize,
     seen: usize,
     seen_since: Option<Instant>,
+    /// id dáng đang gợi ý.
+    current: String,
     score: f32,
     hint: String,
     hint_next: String,
@@ -125,6 +128,7 @@ pub struct App {
     panel: settings::Panel,
     backdrops: backdrops::Backdrops,
     updates: update::Updates,
+    effects: effects::Effects,
     /// Thư mục model AI.
     models: PathBuf,
     /// Đang lưu để thoát.
@@ -138,7 +142,9 @@ pub struct App {
     /// Số lần sửa tấm ghép và số lần sửa đã được lưu: lệch nhau là còn thay đổi chưa lưu.
     edits: u64,
     saved_edits: u64,
+    /// Phụ kiện AR: đồ đã tải trước, đồ có sẵn sau. `ar_images` cùng thứ tự.
     ar_defs: Vec<ArDef>,
+    ar_images: Vec<Image>,
     shoot: Option<Shoot>,
     shoot_gen: u64,
     ticker: Timer,
@@ -244,6 +250,7 @@ struct Parts {
     poses: Vec<Pose>,
     ar_defs: Vec<ArDef>,
     ar_thumbs: Vec<Pixels>,
+    effects: Vec<pb_engine::effects::Item>,
     models: PathBuf,
 }
 static STARTUP_ERROR: Mutex<Option<anyhow::Error>> = Mutex::new(None);
@@ -294,19 +301,24 @@ fn prepare(gpu: &Gpu, root: &Path, store: &Store, step: impl Fn(&'static str, f3
     let assets = root.join("assets");
     step(tr("Đang chuẩn bị bộ lọc và khung ảnh"), 0.15);
     let composer = Arc::new(Composer::load(&assets)?);
-    let ar_defs = load_ar(&assets);
-    let ar_thumbs = ar_defs.iter().map(|d| composer.raster(&d.first_svg(), 256).map(|p| trimmed(p.data(), p.width() as usize, p.height() as usize)).unwrap_or_else(|| Pixels::new(1, 1))).collect();
-    let (poses, machine) = (pose::load(&assets), settings::Machine::read(gpu.adapter.get_info().name));
+    let mut more = effects::load(&composer);
+    let base = load_ar(&assets);
+    more.ar_thumbs.extend(base.iter().map(|d| composer.raster(d.first_svg(), 256).map(|p| trimmed(p.data(), p.width() as usize, p.height() as usize)).unwrap_or_else(|| Pixels::new(1, 1))));
+    more.ar.extend(base);
+    more.poses.extend(pose::load(&assets));
+    let machine = settings::Machine::read(gpu.adapter.get_info().name);
     step(tr("Đang chuẩn bị AI"), 0.4);
     let models = assets.join("models");
     let paths = EnginePaths { assets, onnxruntime: root.join("runtime/onnxruntime.dll") };
     let engine = Arc::new(Engine::start(gpu, paths, composer.clone(), store.settings(), Arc::new(Sink(Default::default())))?);
+    engine.set_ar(more.ar.clone());
     step(tr("Đang mở máy ảnh"), 0.7);
-    Ok(Parts { composer, engine, machine, poses, ar_defs, ar_thumbs, models })
+    let (effects, poses, ar_defs, ar_thumbs) = more.split();
+    Ok(Parts { composer, engine, machine, poses, ar_defs, ar_thumbs, effects, models })
 }
 
 fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
-    let Parts { composer, engine, machine, poses, ar_defs, ar_thumbs, models } = parts;
+    let Parts { composer, engine, machine, poses, ar_defs, ar_thumbs, effects, models } = parts;
     let (studio, jobs) = mpsc::channel::<Box<dyn FnOnce() + Send>>();
     spawn("studio", move || jobs.iter().for_each(|j| j()));
 
@@ -351,6 +363,7 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
         panel: Default::default(),
         backdrops: Default::default(),
         updates: Default::default(),
+        effects: Default::default(),
         models,
         leaving: false,
         singles_saved: false,
@@ -358,6 +371,7 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
         loading: Some(began),
         machine,
         ar_defs,
+        ar_images: ar_thumbs.into_iter().map(Image::from_rgba8_premultiplied).collect(),
         edits: 0,
         saved_edits: 0,
         shoot: None,
@@ -383,12 +397,13 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
     };
     app.reset_shots();
     app.make_filter_thumbs(true);
-    app.load_ar_items(ar_thumbs);
+    app.show_ar_items();
     app.regroup(&[]);
     app.init_library();
     app.init_backdrops();
     app.init_settings();
     app.init_update();
+    app.init_effects(effects);
     app.show_values();
     app.show_labels();
     app.clock.start(TimerMode::Repeated, Duration::from_millis(500), || with_app(|a| a.tick()));
@@ -397,6 +412,7 @@ fn ready(ui: &AppWindow, store: Store, parts: Parts, began: Instant) {
     library::wire(&b);
     backdrops::wire(&b);
     settings::wire(ui);
+    effects::wire(&ui.global::<Effects>());
     #[cfg(feature = "selftest")]
     selftest::start();
 
@@ -469,8 +485,7 @@ fn wire(b: &Booth) {
     b.on_next_pose(|| with_app(|a| a.step_pose(1)));
     b.on_previous_pose(|| with_app(|a| a.step_pose(-1)));
     b.on_select_pose(|id| with_app(|a| {
-        if let Some(i) = a.coach.order.iter().position(|i| a.coach.all[*i].id == id.as_str()) {
-            a.coach.at = i;
+        if a.pick_pose(&id) {
             if !a.coach.on {
                 a.coach.on = true;
                 a.store.pose = true;
@@ -763,6 +778,7 @@ impl App {
         }
         self.watch_library();
         self.watch_update();
+        self.watch_effects();
         self.engine.watch_gesture(self.gesture_ready());
         if self.dirty || self.store.timer != b.get_timer_seconds() {
             self.store.timer = b.get_timer_seconds();
@@ -1055,7 +1071,7 @@ impl App {
     }
     /// Đang chờ người dùng giơ dấu OK: có hẹn giờ, đang xem camera và chưa chụp.
     fn gesture_ready(&self) -> bool {
-        let mut ready = self.store.gesture && !self.minimized && self.shoot.is_none() && self.stills.is_empty();
+        let mut ready = self.store.gesture && !self.minimized && !self.effects.is_open() && self.shoot.is_none() && self.stills.is_empty();
         self.booth(|b| ready &= b.get_screen() == Screen::Booth && b.get_timer_seconds() > 0 && b.get_camera_state() == CameraState::Live);
         ready
     }
@@ -1260,16 +1276,28 @@ impl App {
         self.coach.people = heads.len();
         self.coach.order = pose::recommend(&self.coach.all, heads);
         self.coach.at = 0;
+        self.load_pose_thumbs();
+        self.booth(|b| b.set_pose_people(heads.len() as i32));
+        self.show_poses();
+    }
+    /// Chọn dáng theo id trong danh sách hiện tại; false = không có.
+    fn pick_pose(&mut self, id: &str) -> bool {
+        let at = self.coach.order.iter().position(|i| self.coach.all[*i].id == id);
+        if let Some(i) = at {
+            self.coach.at = i;
+            self.show_pose();
+        }
+        at.is_some()
+    }
+    fn load_pose_thumbs(&mut self) {
         let c = self.composer.clone();
         for i in self.coach.order.clone() {
             if !self.coach.thumbs.contains_key(&i) {
-                if let Some(p) = c.raster(&format!("poses/thumbs/{}.svg", self.coach.all[i].id), 200) {
+                if let Some(p) = c.raster(self.coach.all[i].thumb(), 200) {
                     self.coach.thumbs.insert(i, Image::from_rgba8_premultiplied(pixels(p.data(), p.width(), p.height())));
                 }
             }
         }
-        self.booth(|b| b.set_pose_people(heads.len() as i32));
-        self.show_poses();
     }
     fn show_poses(&mut self) {
         let rows: Vec<PoseInfo> = self.coach.order.iter().map(|i| self.pose_row(*i)).collect();
@@ -1290,8 +1318,9 @@ impl App {
     fn show_pose(&mut self) {
         let Some(&i) = self.coach.order.get(self.coach.at) else { return };
         let mut row = self.pose_row(i);
+        self.coach.current = row.id.to_string();
         if self.coach.on {
-            if let Some(p) = self.composer.raster(&format!("poses/guides/{}.svg", self.coach.all[i].id), 900) {
+            if let Some(p) = self.composer.raster(self.coach.all[i].guide(), 900) {
                 row.guide = Image::from_rgba8_premultiplied(pixels(p.data(), p.width(), p.height()));
             }
         }
@@ -1585,10 +1614,10 @@ impl App {
     fn refresh_filters(&self) {
         self.booth(|b| {
             let cat = b.get_filter_category();
-            let v: Vec<FilterInfo> = filters::LOOKS
-                .iter()
+            let v: Vec<FilterInfo> = filters::all()
+                .into_iter()
                 .filter(|l| cat == "all" || cat == l.cat || l.id == "none")
-                .map(|l| FilterInfo { id: l.id.into(), name: tr(l.name).into(), category: l.cat.into(), thumb: self.filter_thumbs.get(l.id).cloned().unwrap_or_default() })
+                .map(|l| FilterInfo { id: l.id.into(), name: l.label().into(), category: l.cat.into(), thumb: self.filter_thumbs.get(l.id).cloned().unwrap_or_default() })
                 .collect();
             b.set_filters(ModelRc::new(VecModel::from(v)));
         });
@@ -1604,13 +1633,7 @@ impl App {
         self.thumbs_at = (!sample).then(Instant::now);
         self.thumbs_had_face = face;
         spawn("filter-thumbs", move || {
-            let v: Vec<(&'static str, Pixels)> = filters::LOOKS
-                .iter()
-                .map(|l| {
-                    let d: Vec<u8> = px.iter().flat_map(|p| { let c = l.apply(*p); [q(c[0]), q(c[1]), q(c[2]), 255] }).collect();
-                    (l.id, pixels(&d, N as u32, N as u32))
-                })
-                .collect();
+            let v: Vec<(&'static str, Pixels)> = filters::all().into_iter().map(|l| (l.id, look_thumb(l, &px, N))).collect();
             on_ui(move |a| {
                 a.filter_thumbs = v.into_iter().map(|(id, p)| (id, Image::from_rgba8(p))).collect();
                 // Cập nhật tại chỗ để danh sách không nhảy vị trí cuộn.
@@ -1626,9 +1649,9 @@ impl App {
             });
         });
     }
-    fn load_ar_items(&self, thumbs: Vec<Pixels>) {
-        let mut v = vec![ArInfo { id: "none".into(), ..Default::default() }];
-        v.extend(self.ar_defs.iter().zip(thumbs).map(|(d, p)| ArInfo { id: d.id.as_str().into(), name: d.label().into(), thumb: Image::from_rgba8_premultiplied(p) }));
+    fn show_ar_items(&self) {
+        let mut v = vec![ArInfo { id: "none".into(), name: tr("Không").into(), ..Default::default() }];
+        v.extend(self.ar_defs.iter().zip(&self.ar_images).map(|(d, p)| ArInfo { id: d.id.as_str().into(), name: d.label().into(), thumb: p.clone() }));
         self.booth(|b| b.set_ar_items(ModelRc::new(VecModel::from(v))));
     }
 }
@@ -1643,6 +1666,10 @@ fn trimmed(d: &[u8], w: usize, h: usize) -> Pixels {
     pixels(&v, (x1 - x0 + 1) as u32, (y1 - y0 + 1) as u32)
 }
 
+fn look_thumb(l: &filters::Look, px: &[[f32; 3]], n: usize) -> Pixels {
+    let d: Vec<u8> = px.iter().flat_map(|p| { let c = l.apply(*p); [q(c[0]), q(c[1]), q(c[2]), 255] }).collect();
+    pixels(&d, n as u32, n as u32)
+}
 fn q(v: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }

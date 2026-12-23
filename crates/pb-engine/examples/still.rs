@@ -1,9 +1,16 @@
 //! Xử lý ảnh tĩnh: still <root> <vào> <ra.png> [key=value ...] [filter=id] [bg=n] [backdrop=<ảnh>] [lip_color=n] [auto] [nam|nu|nomakeup] [matte=<model>|none]
-use pb_engine::{ai::*, filters, frame::Frame, geom::FaceGeom, gpu::*, params::Params, tone::Tone};
+use pb_engine::{ai::*, effects, filters, frame::Frame, geom::FaceGeom, gpu::*, params::Params, tone::Tone};
 use std::path::Path;
 fn main() -> anyhow::Result<()> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let root = Path::new(&a[0]);
+    // filter=<id> nhận cả bộ lọc trong library/, để xem thử trước khi đưa lên.
+    filters::set_extra(std::fs::read_dir(root.join("library/filters")).into_iter().flatten().flatten().filter_map(|e| {
+        match effects::author(&e.path(), effects::Kind::Filters).and_then(|i| i.build(&e.path())) {
+            Ok(effects::Effect::Filter(l)) => Some(l),
+            _ => None,
+        }
+    }).collect());
     init_runtime(&root.join("runtime/onnxruntime.dll"))?;
     let m = |n: &str| root.join("assets/models").join(n);
     let (mut det, mut tr, mut seg) = (Detector::new(&m("face_yunet.onnx"))?, Tracker::new(&m("face_landmarks.onnx"))?, Segmenter::new(&m("selfie_multiclass.onnx"))?);

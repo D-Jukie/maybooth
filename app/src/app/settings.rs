@@ -299,6 +299,7 @@ impl App {
         self.store.turns = old.turns;
         self.store.check = old.check;
         self.store.update_at = old.update_at;
+        self.store.effects_seen = old.effects_seen;
         if editing {
             self.store.layout = old.layout; // tấm đang ghép dở giữ nguyên bố cục
         }

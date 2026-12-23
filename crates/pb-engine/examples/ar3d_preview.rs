@@ -1,10 +1,12 @@
 //! cargo run -p pb-engine --example ar3d_preview -- . group.jpg out.png [id] [--mirror] [--bench]
+//! For GLB pass a library/ar/<id> directory as id, or use --thumb library/ar/<id>.
+//! Use --portrait for headroom on a single tightly cropped synthetic portrait.
 //! Pass the synthetic faces directory instead of a file to vary the portrait per item.
 //! Without an id, make a 4x3 contact sheet. Bench times only the AR commands.
 use image::{RgbaImage, imageops};
 use pb_engine::{
     ai::*,
-    ar3d::{Ar3d, Head, Input},
+    ar3d::{Ar3d, Fit, Head, Input, Model3d, thumbnail},
     frame::Frame,
     geom::FaceGeom,
     gpu::{Ar3dJob, Gpu, Job, Pipeline},
@@ -88,15 +90,76 @@ fn portrait(path: &Path) -> anyhow::Result<Frame> {
     });
     Ok(Frame::from_image(canvas.into(), 2560))
 }
+use std::{fs, sync::Arc};
+fn load(path: &Path) -> anyhow::Result<Arc<Model3d>> {
+    #[derive(serde::Deserialize)]
+    struct Item {
+        fit: Fit,
+        model: String,
+    }
+    let item: Item = serde_json::from_slice(&fs::read(path.join("item.json"))?)?;
+    anyhow::ensure!(item.model == "model.glb", "expected model.glb");
+    let data = fs::read(path.join(item.model))?;
+    Ok(Arc::new(Model3d::load(&data, item.fit)?))
+}
+fn thumb(path: &Path) -> anyhow::Result<()> {
+    let model = load(path)?;
+    let gpu = Gpu::new()?;
+    let (d, q) = (&gpu.device, &gpu.queue);
+    let pl = Pipeline::new(d, q, 1);
+    let size = 960;
+    let out = d.create_texture(&TextureDescriptor {
+        label: None,
+        size: Extent3d { width: size, height: size, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: TextureFormat::Rgba8Unorm,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let mut enc = d.create_command_encoder(&Default::default());
+    thumbnail(d, q, &mut enc, &model, &out.create_view(&Default::default()), size);
+    q.submit([enc.finish()]);
+    let mut img = imageops::resize(&pl.read_back(&out)?, 320, 320, imageops::FilterType::Lanczos3);
+    for px in img.pixels_mut() {
+        let a = px[3] as u32;
+        for c in &mut px.0[..3] {
+            *c = if a < 2 { 0 } else { ((*c as u32 * 255 + a / 2) / a).min(255) as u8 };
+        }
+    }
+    // The image crate's WebP encoder is lossless. Reduce low bits only when
+    // necessary to keep heavily textured thumbnails under the library limit.
+    for bits in 0..=6 {
+        let mut data = Vec::new();
+        let reduced = RgbaImage::from_fn(320, 320, |x, y| {
+            let mut p = *img.get_pixel(x, y);
+            for c in &mut p.0[..3] {
+                let levels = 255 >> bits;
+                *c = (((*c as u32 * levels + 127) / 255) * 255 / levels) as u8;
+            }
+            p
+        });
+        image::codecs::webp::WebPEncoder::new_lossless(&mut data).encode(&reduced, 320, 320, image::ExtendedColorType::Rgba8)?;
+        if data.len() < 60_000 {
+            println!("{}: {} bytes", path.display(), data.len());
+            fs::write(path.join("thumb.webp"), data)?;
+            return Ok(());
+        }
+    }
+    anyhow::bail!("thumbnail exceeds 60 KB")
+}
 fn main() -> anyhow::Result<()> {
     let a: Vec<_> = std::env::args().skip(1).collect();
+    if a.len() == 2 && a[0] == "--thumb" {
+        return thumb(Path::new(&a[1]));
+    }
     anyhow::ensure!(a.len() >= 3, "ar3d_preview <root> <image> <out.png> [id] [--mirror] [--bench]");
     let mirror = a.iter().any(|s| s == "--mirror");
     let measure = a.iter().any(|s| s == "--bench");
     let single = a[3..].iter().find(|s| !s.starts_with("--"));
-    if let Some(s) = single {
-        anyhow::ensure!(Ar3d::has(s), "Unknown id {s}");
-    }
+    let imported = single.filter(|s| !Ar3d::has(s)).map(|s| load(Path::new(s))).transpose()?;
+    let model = imported.as_ref();
     let root = Path::new(&a[0]);
     init_runtime(&root.join("runtime/onnxruntime.dll"))?;
     let m = |n: &str| root.join("assets/models").join(n);
@@ -122,11 +185,18 @@ fn main() -> anyhow::Result<()> {
     let mut sheet = RgbaImage::from_pixel(4 * 420 + 5 * 6, 3 * 540 + 4 * 6, image::Rgba([25, 23, 26, 255]));
     let mut ar = Ar3d::new(d, q);
     let portraits = [2005, 605, 205, 2005, 1605, 1405, 2005, 5, 605, 2005, 1405, 1605];
-    for n in 0..if gallery { ITEMS.len() } else { 1 } {
-        if gallery && single.is_some_and(|s| s != ITEMS[n]) {
+    let items = if model.is_some() { vec![single.unwrap().as_str()] } else { ITEMS.to_vec() };
+    for n in 0..if gallery { items.len() } else { 1 } {
+        if gallery && single.is_some_and(|s| s != items[n]) {
             continue;
         }
-        let f = if gallery { portrait(&source.join(format!("s{}.jpg", portraits[n])))? } else { Frame::open(source, 2560)? };
+        let f = if gallery {
+            portrait(&source.join(format!("s{}.jpg", portraits[n])))?
+        } else if a.iter().any(|v| v == "--portrait") {
+            portrait(source)?
+        } else {
+            Frame::open(source, 2560)?
+        };
         let mut faces: Vec<_> =
             analyze_still(&mut det, &mut tr, &f)?.iter().map(|face| FaceGeom::new(face, f.width as f32, mirror)).collect();
         anyhow::ensure!(!faces.is_empty(), "No faces");
@@ -136,8 +206,11 @@ fn main() -> anyhow::Result<()> {
         let params = Params::neutral();
         let focus = vec![1.; faces.len()];
         let job = |ar3d| Job { focus: &focus, mirror, seg: true, ar3d, ..Job::new(&f, &faces, &params) };
-        let heads: Vec<_> =
-            faces.iter().enumerate().map(|(i, h)| Head { id: i as u32, pts: &h.pts, z: &h.z, fade: 1., mirrored: mirror }).collect();
+        let heads: Vec<_> = faces
+            .iter()
+            .enumerate()
+            .map(|(i, h)| Head { id: i as u32, pts: &h.pts, z: &h.z, fade: 1., mirrored: mirror })
+            .collect();
         println!("{}x{} {} faces {}", f.width, f.height, heads.len(), gpu.adapter.get_info().name);
         let targets = measure.then(|| {
             let texture = |width, height, usage| {
@@ -168,11 +241,11 @@ fn main() -> anyhow::Result<()> {
             (mt, out)
         });
 
-        for (i, item) in ITEMS.into_iter().enumerate() {
+        for (i, item) in items.iter().copied().enumerate() {
             if gallery && i != n || single.is_some_and(|s| s != item) {
                 continue;
             }
-            let rendered = pl.render(&job(Some(Ar3dJob { item, heads: &heads, time: 1. })));
+            let rendered = pl.render(&job(Some(Ar3dJob { item, model, heads: &heads, time: 1. })));
             let img = pl.read_back(&rendered)?;
             if single.is_some() {
                 img.save(&a[2])?;
@@ -214,6 +287,7 @@ fn main() -> anyhow::Result<()> {
                 let view = out.create_view(&Default::default());
                 let scene = pl.render(&job(None));
                 let input = Input {
+                    model,
                     heads: &heads,
                     size: [f.width, f.height],
                     item,

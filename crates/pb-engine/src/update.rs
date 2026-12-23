@@ -19,6 +19,7 @@ pub const KEY: &str = include_str!("update.pub");
 /// Tệp phiên bản chỉ vài KB; bộ cài khoảng 80 MB.
 const MAX_INFO: u64 = 64 << 10;
 const MAX_FILE: u64 = 1 << 30;
+const NONE: &str = "Chưa có thông tin bản phát hành";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Release {
@@ -31,9 +32,9 @@ pub struct Release {
     pub sha256: String,
 }
 #[derive(Deserialize)]
-struct Signed {
-    data: String,
-    sig: String,
+pub(crate) struct Signed {
+    pub data: String,
+    pub sig: String,
 }
 #[derive(Deserialize)]
 struct Info {
@@ -81,7 +82,7 @@ pub fn open(bytes: &[u8], key: &str) -> Result<Option<Release>> {
     Ok(Some(Release { version: i.version, date: i.date, notes_vi: i.notes.vi, notes_en: i.notes.en, url: p.url, size: p.size, sha256: p.sha256.to_lowercase() }))
 }
 
-fn unhex(s: &str) -> Option<Vec<u8>> {
+pub(crate) fn unhex(s: &str) -> Option<Vec<u8>> {
     let s = s.trim().as_bytes();
     (s.len() % 2 == 0).then_some(())?;
     s.chunks(2).map(|c| u8::from_str_radix(std::str::from_utf8(c).ok()?, 16).ok()).collect()
@@ -90,7 +91,7 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn verify(data: &[u8], sig: &str, key: &str) -> bool {
+pub(crate) fn verify(data: &[u8], sig: &str, key: &str) -> bool {
     let (Some(sig), Some(key)) = (unhex(sig), unhex(key)) else { return false };
     if sig.len() != 64 || key.len() != 64 {
         return false;
@@ -115,17 +116,17 @@ fn verify(data: &[u8], sig: &str, key: &str) -> bool {
 }
 
 /// SHA-256 tính dần theo từng đoạn.
-struct Sha(BCRYPT_HASH_HANDLE);
+pub(crate) struct Sha(BCRYPT_HASH_HANDLE);
 impl Sha {
-    fn new() -> Result<Self> {
+    pub(crate) fn new() -> Result<Self> {
         let mut h = BCRYPT_HASH_HANDLE::default();
         unsafe { BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &mut h, None, None, 0) }.ok()?;
         Ok(Self(h))
     }
-    fn add(&mut self, b: &[u8]) -> Result<()> {
+    pub(crate) fn add(&mut self, b: &[u8]) -> Result<()> {
         Ok(unsafe { BCryptHashData(self.0, b, 0) }.ok()?)
     }
-    fn finish(self) -> Result<String> {
+    pub(crate) fn finish(self) -> Result<String> {
         let mut out = [0u8; 32];
         unsafe { BCryptFinishHash(self.0, &mut out, 0) }.ok()?;
         Ok(hex(&out))
@@ -167,7 +168,7 @@ pub fn download(r: &Release, dir: &Path, local: bool, mut step: impl FnMut(u64) 
     let part = path.with_extension("part");
     let mut f = std::fs::File::create(&part).context(DISK)?;
     let (mut sha, mut n, mut stopped) = (Sha::new()?, 0u64, false);
-    let got = fetch(&r.url, local, r.size, &mut |b| {
+    let got = fetch(&r.url, local, r.size, NONE, &mut |b| {
         f.write_all(b).context(DISK)?;
         sha.add(b)?;
         n += b.len() as u64;
@@ -198,7 +199,7 @@ pub fn download(r: &Release, dir: &Path, local: bool, mut step: impl FnMut(u64) 
 /// Tải tệp phiên bản (chưa kiểm chữ ký).
 pub fn info(url: &str, local: bool) -> Result<Vec<u8>> {
     let mut v = Vec::new();
-    fetch(url, local, MAX_INFO, &mut |b| {
+    fetch(url, local, MAX_INFO, NONE, &mut |b| {
         v.extend_from_slice(b);
         Ok(true)
     })?;
@@ -215,8 +216,8 @@ fn net(h: *mut c_void) -> windows::core::Result<Net> {
     if h.is_null() { Err(windows::core::Error::from_thread()) } else { Ok(Net(h)) }
 }
 
-/// GET. Chỉ nhận HTTPS; `local` cho phép thêm http://127.0.0.1 khi kiểm thử. `sink` trả về false là dừng.
-fn fetch(url: &str, local: bool, max: u64, sink: &mut dyn FnMut(&[u8]) -> Result<bool>) -> Result<()> {
+/// GET. `missing`: lời báo khi máy chủ không có tệp. Chỉ nhận HTTPS; `local` cho phép thêm http://127.0.0.1 khi kiểm thử. `sink` trả về false là dừng.
+pub(crate) fn fetch(url: &str, local: bool, max: u64, missing: &'static str, sink: &mut dyn FnMut(&[u8]) -> Result<bool>) -> Result<()> {
     const OFFLINE: &str = "Không kết nối được. Hãy kiểm tra mạng rồi thử lại.";
     let (secure, rest) = match url.split_once("://") {
         Some(("https", r)) => (true, r),
@@ -243,7 +244,7 @@ fn fetch(url: &str, local: bool, max: u64, sink: &mut dyn FnMut(&[u8]) -> Result
         WinHttpQueryHeaders(r.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, none, Some((&mut code as *mut u32).cast()), &mut n, std::ptr::null_mut())?;
         match code {
             200 => {}
-            404 => bail!("Chưa có thông tin bản phát hành"),
+            404 => bail!(missing),
             _ => bail!("Máy chủ đang bận. Hãy thử lại sau."),
         }
         let (mut buf, mut total) = (vec![0u8; 64 << 10], 0u64);
@@ -272,12 +273,12 @@ pub fn installed_dir() -> Option<PathBuf> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::io::{BufRead, Write};
 
     /// Cặp khoá tạm: (khoá công khai, hàm ký).
-    fn keys() -> (String, impl Fn(&str) -> String) {
+    pub(crate) fn keys() -> (String, impl Fn(&str) -> String) {
         unsafe {
             let mut k = BCRYPT_KEY_HANDLE::default();
             BCryptGenerateKeyPair(BCRYPT_ECDSA_P256_ALG_HANDLE, &mut k, 256, 0).ok().unwrap();
@@ -292,10 +293,10 @@ mod tests {
             })
         }
     }
-    fn signed(data: &str, sig: &str) -> Vec<u8> {
+    pub(crate) fn signed(data: &str, sig: &str) -> Vec<u8> {
         serde_json::json!({"data": data, "sig": sig}).to_string().into_bytes()
     }
-    fn sha(b: &[u8]) -> String {
+    pub(crate) fn sha(b: &[u8]) -> String {
         let mut s = Sha::new().unwrap();
         s.add(b).unwrap();
         s.finish().unwrap()
