@@ -22,11 +22,15 @@ Photobooth cho Windows: làm đẹp bằng AI, bộ lọc màu, AR và khung l�
 - **Thư viện hiệu ứng:** bấm dấu **+** để tải thêm bộ lọc, AR và dáng mới, không cần cài lại app.
 - **26 khung ảnh** cho Tết, Noel, Trung thu, sinh nhật, kèm nhãn dán và chữ.
 - **Chụp rảnh tay:** đặt hẹn giờ rồi ra dấu OK để bắt đầu đếm ngược, có gợi ý tạo dáng cho 1 đến 6 người.
+- **Căn khung từ máy tính:** zoom và xoay đầu máy ngay trong app với DJI Pocket 4 và máy ảnh có hỗ trợ.
+- **Chạy được trên máy yếu:** hình xem trước tự giảm độ nét khi card đồ hoạ vẽ không kịp, ảnh chụp vẫn đủ nét.
 - **Riêng tư:** ảnh được xử lý trên máy, không gửi lên mạng.
 
 ![Năm dải ảnh với khung Noel, Tết, sinh nhật, Valentine và Y2K](docs/images/strips.webp)
 
 ![Màn ghép ảnh với khung Tết và nhãn dán](docs/images/editor.webp)
+
+![Bảng zoom và xoay đầu máy ở màn chụp](docs/images/framing.webp)
 
 ## Cài đặt
 

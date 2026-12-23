@@ -22,11 +22,15 @@ A photo booth for Windows with AI beauty, color filters, AR props and festive fr
 - **Effect library:** press **+** to download new filters, AR props and poses without reinstalling the app.
 - **26 photo frames** for Tết, Christmas, the Mid-Autumn Festival and birthdays, plus stickers and text.
 - **Hands-free shooting:** set the timer, then show an OK sign to start the countdown; includes pose ideas for 1 to 6 people.
+- **Frame from your PC:** zoom and turn the camera inside the app with DJI Pocket 4 and other supported cameras.
+- **Works on slower PCs:** the preview lowers its resolution when the graphics card falls behind; photos stay at full resolution.
 - **Private:** photos are processed on your PC and never uploaded.
 
 ![Five photo strips with Christmas, Tết, birthday, Valentine and Y2K frames](docs/images/strips.webp)
 
 ![Editor with a Tết frame and stickers](docs/images/editor.en.webp)
+
+![Zoom and turn panel on the camera screen](docs/images/framing.en.webp)
 
 ## Install
 
