@@ -1,10 +1,15 @@
 //! AI trên CPU: phát hiện mặt (YuNet), 478 điểm mốc (MediaPipe), tách người/tóc/da.
 //! Khung camera vốn nằm ở RAM nên suy luận tại CPU tránh được vòng copy CPU->GPU->CPU.
+//! Việc chạy nền chuyển sang NPU được (`use_npu`); điểm mốc luôn ở CPU vì phải xong trong từng khung hình.
 use crate::frame::Frame;
 use anyhow::{Context, Result, anyhow};
-use ort::session::{Session, builder::GraphOptimizationLevel};
+use ort::environment::Environment;
+use ort::memory::DeviceType;
+use ort::session::{Session, builder::{AutoDevicePolicy, GraphOptimizationLevel}};
 use ort::value::TensorRef;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 pub const N_PTS: usize = 478;
 pub const MAX_FACES: usize = 6;
@@ -14,7 +19,7 @@ pub type Pts = Box<[[f32; 2]; N_PTS]>;
 /// Độ sâu từng điểm mốc, cùng đơn vị điểm ảnh với x/y; nhỏ hơn = gần camera hơn, gốc ở tâm đầu.
 pub type Depth = Box<[f32; N_PTS]>;
 
-static ENV: std::sync::OnceLock<ort::environment::Environment> = std::sync::OnceLock::new();
+static ENV: std::sync::OnceLock<Environment> = std::sync::OnceLock::new();
 
 pub fn session(path: &Path, threads: usize) -> Result<Session> {
     let e = |e: ort::Error<_>| anyhow!("{e}");
@@ -22,6 +27,9 @@ pub fn session(path: &Path, threads: usize) -> Result<Session> {
     Session::builder(env)
         .map_err(|e| anyhow!("{e}"))?
         .with_optimization_level(GraphOptimizationLevel::Level3)
+        .map_err(e)?
+        // Có thư viện NPU trong tiến trình thì ONNX Runtime tự chọn NPU cho mọi phiên: phải nói rõ là CPU.
+        .with_auto_device(AutoDevicePolicy::PreferCPU)
         .map_err(e)?
         .with_intra_threads(threads)
         .map_err(e)?
@@ -35,6 +43,66 @@ pub fn session(path: &Path, threads: usize) -> Result<Session> {
         .commit_from_file(path)
         .map_err(|e| anyhow!("{e}"))
         .with_context(|| format!("nạp model {}", path.display()))
+}
+
+/// Đang ưu tiên NPU cho những việc chạy nền (tìm mặt, tách nền, tách da và tóc).
+static NPU: AtomicBool = AtomicBool::new(false);
+const OPENVINO: &str = "OpenVINOExecutionProvider";
+
+/// Thư viện nối ONNX Runtime với NPU của Intel, nằm cạnh `onnxruntime.dll`.
+pub fn npu_library(runtime: &Path) -> PathBuf {
+    runtime.join("openvino").join("onnxruntime_providers_openvino_plugin.dll")
+}
+
+/// Bật/tắt NPU cho các phiên mở SAU lúc gọi. Thư viện chỉ nạp ở lần bật đầu tiên.
+pub fn use_npu(library: &Path, on: bool) -> Result<()> {
+    static LOADED: Mutex<bool> = Mutex::new(false);
+    NPU.store(false, Relaxed);
+    if !on {
+        return Ok(());
+    }
+    let env = ENV.get().context("chưa khởi tạo ONNX Runtime")?;
+    let mut loaded = LOADED.lock().unwrap();
+    if !*loaded {
+        env.register_ep_library(OPENVINO, library).map_err(|e| anyhow!("{e}"))?;
+        *loaded = true;
+    }
+    anyhow::ensure!(npu(env).is_some(), "không thấy NPU");
+    NPU.store(true, Relaxed);
+    Ok(())
+}
+
+fn npu(env: &Environment) -> Option<ort::device::Device<'_>> {
+    env.devices().find(|d| d.hardware_device().ty() == DeviceType::NPU && d.ep().is_ok_and(|n| n == OPENVINO))
+}
+
+/// Phiên cho việc chạy nền: trên NPU nếu đang bật, model nào NPU không nhận thì chạy CPU như thường.
+fn background_session(path: &Path, threads: usize) -> Result<Session> {
+    if NPU.load(Relaxed) {
+        match npu_session(path) {
+            Ok(s) => return Ok(s),
+            Err(e) => eprintln!("NPU không chạy được {}: {e}", path.display()),
+        }
+    }
+    session(path, threads)
+}
+
+fn npu_session(path: &Path) -> Result<Session> {
+    let e = |e: ort::Error<_>| anyhow!("{e}");
+    let env = ENV.get().context("chưa khởi tạo ONNX Runtime")?;
+    Session::builder(env)
+        .map_err(|e| anyhow!("{e}"))?
+        .with_intra_threads(1)
+        .map_err(e)?
+        .with_intra_op_spinning(false)
+        .map_err(e)?
+        .with_devices(npu(env), None)
+        .map_err(e)?
+        // Chạy trọn trên NPU hoặc không dùng: chia đôi với CPU thì chậm hơn cả hai.
+        .with_config_entry("session.disable_cpu_ep_fallback", "1")
+        .map_err(e)?
+        .commit_from_file(path)
+        .map_err(|e| anyhow!("{e}"))
 }
 
 pub fn init_runtime(dll: &Path) -> Result<()> {
@@ -65,7 +133,7 @@ const DET: usize = 640;
 
 impl Detector {
     pub fn new(path: &Path) -> Result<Self> {
-        Ok(Self { s: session(path, 4)?, buf: Vec::new() })
+        Ok(Self { s: background_session(path, 4)?, buf: Vec::new() })
     }
 
     pub fn detect(&mut self, f: &Frame) -> Result<Vec<Roi>> {
@@ -353,7 +421,7 @@ pub struct Segmenter {
 
 impl Segmenter {
     pub fn new(path: &Path) -> Result<Self> {
-        Ok(Self { s: session(path, 4)?, buf: Vec::new(), prev: Vec::new() })
+        Ok(Self { s: background_session(path, 4)?, buf: Vec::new(), prev: Vec::new() })
     }
     pub fn reset(&mut self) {
         self.prev.clear();
@@ -409,7 +477,7 @@ pub struct Matting {
 
 impl Matting {
     pub fn new(path: &Path, threads: usize) -> Result<Self> {
-        let s = session(path, threads)?;
+        let s = background_session(path, threads)?;
         let d: Vec<i64> = s.inputs()[0].dtype().tensor_shape().map(|d| d.iter().copied().collect()).unwrap_or_default();
         anyhow::ensure!(d.len() == 4 && d[2] > 0 && d[3] > 0, "model tách nền sai định dạng");
         Ok(Self { s, w: d[3] as usize, h: d[2] as usize, rgb: Vec::new(), chw: Vec::new(), prev: Vec::new() })

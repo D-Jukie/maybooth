@@ -201,7 +201,7 @@ fn run(a: &mut app::App, w: &[String]) {
             let v2 = arg(3).parse::<f32>().unwrap_or(0.0);
             let cfg = win.as_weak();
             later(Box::new(move |b| match n.as_str() {
-                "settings" | "settings-close" | "lang" | "reset-all" | "sound" | "format" | "quality" | "singles" | "auto-save" | "dir-default" | "page" | "check-start" | "check-stop" | "check-tip" | "update-check" | "update-get" | "update-stop" | "update-install" | "update-auto" => slint::Timer::single_shot(Duration::ZERO, move || {
+                "settings" | "settings-close" | "lang" | "reset-all" | "sound" | "npu" | "format" | "quality" | "singles" | "auto-save" | "dir-default" | "page" | "check-start" | "check-stop" | "check-tip" | "update-check" | "update-get" | "update-stop" | "update-install" | "update-auto" => slint::Timer::single_shot(Duration::ZERO, move || {
                     let ui = cfg.unwrap();
                     let c = ui.global::<Config>();
                     use SettingsPage::*;
@@ -211,6 +211,7 @@ fn run(a: &mut app::App, w: &[String]) {
                         "lang" => c.invoke_select_language(num as i32),
                         "reset-all" => c.invoke_reset_all(),
                         "sound" => c.invoke_toggle_sound(),
+                        "npu" => c.invoke_toggle_npu(),
                         "format" => c.invoke_select_photo_format(num as i32),
                         "quality" => c.invoke_set_jpg_quality(num),
                         "singles" => c.invoke_toggle_save_singles(),

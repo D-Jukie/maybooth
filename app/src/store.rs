@@ -64,6 +64,8 @@ pub struct Store {
     pub update_at: u64,
     /// Hiệu ứng trong thư viện đã từng hiện ra ("ar/mu-noi"): không báo chấm đỏ nữa.
     pub effects_seen: BTreeSet<String>,
+    /// Chạy việc AI nền trên NPU (chỉ có tác dụng khi máy có NPU dùng được).
+    pub npu: bool,
 }
 
 impl Default for Store {
@@ -101,6 +103,7 @@ impl Default for Store {
             update_auto: true,
             update_at: 0,
             effects_seen: BTreeSet::new(),
+            npu: false,
         }
     }
 }

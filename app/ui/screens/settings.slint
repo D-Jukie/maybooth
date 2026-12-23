@@ -260,6 +260,19 @@ component PerformanceSettings inherits VerticalLayout {
             }
         }
     }
+    if Config.npu-available: VerticalLayout {
+        spacing: Theme.s-2;
+        GroupTitle { text: @tr("XỬ LÝ AI"); }
+        SettingsCard {
+            Switch {
+                flat: true;
+                label: @tr("Dùng NPU");
+                detail: @tr("{} chạy phần AI nền để giảm tải CPU", Config.npu-name);
+                checked: Config.npu-on;
+                toggled => { Config.toggle-npu(); }
+            }
+        }
+    }
     VerticalLayout {
         spacing: Theme.s-2;
         GroupTitle { text: @tr("HIỂN THỊ"); }

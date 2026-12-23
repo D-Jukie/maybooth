@@ -147,7 +147,7 @@ const EN: &[(&str, &str)] = &[
     ("Danh sách hiệu ứng sai chữ ký nên đã bị từ chối", "The effect list has a bad signature and was rejected"),
     ("Hiệu ứng này vừa được sửa trên thư viện. Hãy thử lại sau vài phút.", "This effect was just changed in the library. Try again in a few minutes."),
     ("Hiệu ứng này cần bản app mới hơn", "This effect needs a newer version of the app"), ("Hiệu ứng này bị lỗi", "This effect is broken"),
-    ("Không tải được: {}", "Couldn't download: {}"), ("Hình phẳng", "Flat"), ("1 người", "1 person"), ("bởi {}", "by {}"), ("{} người", "{} people"),
+    ("Không tải được: {}", "Couldn't download: {}"), ("Không dùng được NPU trên máy này. Ứng dụng tiếp tục chạy bằng CPU.", "The NPU can't be used on this PC. The app keeps running on the CPU."), ("Hình phẳng", "Flat"), ("1 người", "1 person"), ("bởi {}", "by {}"), ("{} người", "{} people"),
     ("thiếu item.json", "item.json is missing"), ("item.json sai cú pháp", "item.json has a syntax error"), ("công thức màu sai định dạng", "The color recipe has the wrong format"), ("nhóm bộ lọc không có: {}", "Unknown filter category: {}"),
     // Khởi động
     ("Đang khởi động", "Starting up"), ("Đang chuẩn bị AI", "Preparing AI"), ("Đang chuẩn bị bộ lọc và khung ảnh", "Loading filters and frames"), ("Đang mở máy ảnh", "Opening the camera"), ("Sẵn sàng", "Ready"),

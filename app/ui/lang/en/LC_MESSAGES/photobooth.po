@@ -208,6 +208,15 @@ msgstr "Pose guide"
 msgid "Gợi ý để mượt hơn"
 msgstr "Tips for smoother performance"
 
+msgid "XỬ LÝ AI"
+msgstr "AI PROCESSING"
+
+msgid "Dùng NPU"
+msgstr "Use NPU"
+
+msgid "{} chạy phần AI nền để giảm tải CPU"
+msgstr "{} runs background AI to reduce CPU load"
+
 msgid "HIỂN THỊ"
 msgstr "DISPLAY"
 

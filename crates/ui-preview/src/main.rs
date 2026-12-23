@@ -429,6 +429,8 @@ fn write_snapshot(
 fn populate_settings(ui: &AppWindow, english: bool) {
     let b = ui.global::<Booth>();
     let c = ui.global::<Config>();
+    c.set_npu_available(true);
+    c.set_npu_name("Intel AI Boost".into());
     b.set_cameras(model([
         "Integrated USB Camera — Studio Edition, wide-angle lens, front-facing camera input".into(),
         "USB Camera".into(),

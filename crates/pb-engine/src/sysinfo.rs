@@ -26,6 +26,14 @@ pub fn windows() -> Option<String> {
 pub fn cpu() -> Option<String> {
     registry(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString").map(|s| s.replace("(R)", "").replace("(TM)", ""))
 }
+/// Tên NPU của Intel, ví dụ "Intel AI Boost". `None` = máy không có hoặc chưa có driver.
+pub fn npu() -> Option<String> {
+    (0..4).find_map(|i| {
+        let k = format!(r"SYSTEM\CurrentControlSet\Control\Class\{{f01a9d53-3ff6-48d2-9f97-c8a7004be10c}}\{i:04}");
+        registry(&k, "MatchingDeviceId").filter(|id| id.to_lowercase().contains("ven_8086"))?;
+        registry(&k, "DriverDesc").map(|s| s.replace("(R)", "").replace("(TM)", ""))
+    })
+}
 /// RAM lắp trong máy, GB.
 pub fn ram_gb() -> Option<u64> {
     let mut kb = 0;

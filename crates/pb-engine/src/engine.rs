@@ -191,6 +191,8 @@ pub trait Events: Send + Sync + 'static {
     fn on_turn(&self, turns: u8);
     /// Có người vừa giơ dấu OK (chỉ khi đã bật bằng `watch_gesture`).
     fn on_gesture(&self);
+    /// Không bật được NPU, việc nền đã quay về CPU.
+    fn on_npu_failed(&self, why: String);
     fn on_error(&self, msg: String);
 }
 
@@ -297,6 +299,7 @@ struct Shared {
     seg_us: AtomicU64,
     scene: Mutex<Option<Arc<Scene>>>,
     gesture: AtomicBool,
+    npu: AtomicBool,
     /// Mọi phụ kiện AR; `ar_gen` tăng mỗi lần danh sách đổi để các luồng nạp lại.
     ar: Mutex<Vec<ArDef>>,
     ar_gen: AtomicU64,
@@ -314,6 +317,8 @@ pub struct Engine {
 pub struct EnginePaths {
     pub assets: PathBuf,
     pub onnxruntime: PathBuf,
+    /// Chạy việc nền trên NPU ngay từ đầu.
+    pub npu: bool,
 }
 
 impl Engine {
@@ -334,19 +339,21 @@ impl Engine {
             seg_us: AtomicU64::new(0),
             scene: Mutex::new(None),
             gesture: AtomicBool::new(false),
+            npu: AtomicBool::new(paths.npu),
             ar: Mutex::new(load_ar(&paths.assets)),
             ar_gen: AtomicU64::new(1),
             ar_model: Mutex::new(None),
         });
         let mailbox = Arc::new(Mailbox::default());
         let models = paths.assets.join("models");
+        let npu_library = npu_library(paths.onnxruntime.parent().unwrap_or(Path::new("")));
         let pl = Pipeline::new(&gpu.device, &gpu.queue, 3);
         let still_pl = pl.sibling(1);
         let mut threads = Vec::new();
         {
             let (sh, ev, models) = (sh.clone(), ev.clone(), models.clone());
             let comp = composer.clone();
-            threads.push(std::thread::Builder::new().name("slow".into()).spawn(move || guard(&ev.clone(), "phân tích ảnh", || slow_loop(&sh, &models, still_pl, &comp, &ev)))?);
+            threads.push(std::thread::Builder::new().name("slow".into()).spawn(move || guard(&ev.clone(), "phân tích ảnh", || slow_loop(&sh, &models, &npu_library, still_pl, &comp, &ev)))?);
         }
         {
             let (sh, ev, models) = (sh.clone(), ev.clone(), models.clone());
@@ -411,6 +418,10 @@ impl Engine {
         if self.sh.gesture.swap(on, Relaxed) != on {
             self.wake_gesture();
         }
+    }
+    /// Chuyển việc nền (tìm mặt, tách nền, tách da và tóc) sang NPU hoặc về CPU, áp dụng từ việc kế tiếp.
+    pub fn set_npu(&self, on: bool) {
+        self.sh.npu.store(on, Relaxed);
     }
     fn wake_gesture(&self) {
         self.threads.iter().filter(|t| t.thread().name() == Some("gesture")).for_each(|t| t.thread().unpark());
@@ -523,14 +534,21 @@ struct SlowAi {
     styler: Lazy<Styler>,
 }
 
-fn slow_loop(sh: &Shared, models: &Path, mut pl: Pipeline, comp: &Composer, ev: &Arc<dyn Events>) -> Result<()> {
-    let mut ai = SlowAi {
-        det: Detector::new(&models.join("face_yunet.onnx"))?,
-        seg: Lazy::new(models.join("selfie_multiclass.onnx"), |p| Segmenter::new(p)),
-        matte: Lazy::new(models.join("matting_medium.onnx"), |p| Matting::new(p, 2)),
-        matte_hq: Lazy::new(models.join("matting_large.onnx"), |p| Matting::new(p, 4)),
-        styler: Lazy::new(models.join("makeup_style.onnx"), |p| Styler::new(p)),
-    };
+impl SlowAi {
+    fn new(models: &Path) -> Result<Self> {
+        Ok(Self {
+            det: Detector::new(&models.join("face_yunet.onnx"))?,
+            seg: Lazy::new(models.join("selfie_multiclass.onnx"), |p| Segmenter::new(p)),
+            matte: Lazy::new(models.join("matting_medium.onnx"), |p| Matting::new(p, 2)),
+            matte_hq: Lazy::new(models.join("matting_large.onnx"), |p| Matting::new(p, 4)),
+            styler: Lazy::new(models.join("makeup_style.onnx"), |p| Styler::new(p)),
+        })
+    }
+}
+
+fn slow_loop(sh: &Shared, models: &Path, npu_library: &Path, mut pl: Pipeline, comp: &Composer, ev: &Arc<dyn Events>) -> Result<()> {
+    let mut npu = false;
+    let mut ai = SlowAi::new(models)?;
     let mut ar = ArSet::default();
     enum Work {
         Shot(ShotJob),
@@ -558,6 +576,16 @@ fn slow_loop(sh: &Shared, models: &Path, mut pl: Pipeline, comp: &Composer, ev: 
                 }
             }
         };
+        let want = sh.npu.load(Relaxed);
+        if want != npu {
+            npu = want;
+            if let Err(e) = use_npu(npu_library, npu) {
+                npu = false;
+                sh.npu.store(false, Relaxed);
+                ev.on_npu_failed(format!("{e:#}"));
+            }
+            ai = SlowAi::new(models)?;
+        }
         match work {
             Work::Idle => pl.release(),
             Work::Shot(j) => {

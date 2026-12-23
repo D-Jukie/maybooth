@@ -353,6 +353,12 @@ export global Config {
     callback cancel-check();
     callback apply-tip(string);                 // CheckTip.id; engine áp dụng rồi tự cập nhật danh sách
 
+    // ---- NPU (trang Hiệu năng)
+    in property <bool> npu-available: false;    // máy có chip NPU dùng được; false = không hiện dòng này
+    in property <string> npu-name;              // "Intel AI Boost"
+    in property <bool> npu-on: false;
+    callback toggle-npu();                      // lần bật đầu mất khoảng 1–2 giây, hình vẫn chạy. Không bật được thì engine tự tắt lại và báo bằng toast
+
     // ---- Phím tắt
     in property <[ShortcutSection]> shortcuts;
     in property <bool> shortcuts-custom: false; // có phím nào khác mặc định => hiện nút "Về mặc định"

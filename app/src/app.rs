@@ -200,6 +200,9 @@ impl Events for Sink {
     fn on_gesture(&self) {
         on_ui(|a| if a.gesture_ready() { a.start_capture() });
     }
+    fn on_npu_failed(&self, why: String) {
+        on_ui(move |a| a.npu_failed(&why));
+    }
     fn on_error(&self, msg: String) {
         on_ui(move |a| a.toast(&msg, true));
     }
@@ -304,10 +307,10 @@ fn prepare(gpu: &Gpu, root: &Path, store: &Store, step: impl Fn(&'static str, f3
     more.ar_thumbs.extend(base.iter().map(|d| composer.raster(d.first_svg(), 256).map(|p| trimmed(p.data(), p.width() as usize, p.height() as usize)).unwrap_or_else(|| Pixels::new(1, 1))));
     more.ar.extend(base);
     more.poses.extend(pose::load(&assets));
-    let machine = settings::Machine::read(gpu.adapter.get_info().name);
+    let machine = settings::Machine::read(gpu.adapter.get_info().name, &root.join("runtime"));
     step(tr("Đang chuẩn bị AI"), 0.4);
     let models = assets.join("models");
-    let paths = EnginePaths { assets, onnxruntime: root.join("runtime/onnxruntime.dll") };
+    let paths = EnginePaths { assets, onnxruntime: root.join("runtime/onnxruntime.dll"), npu: store.npu && machine.npu.is_some() };
     let engine = Arc::new(Engine::start(gpu, paths, composer.clone(), store.settings(), Arc::new(Sink(Default::default())))?);
     engine.set_ar(more.ar.clone());
     step(tr("Đang mở máy ảnh"), 0.7);

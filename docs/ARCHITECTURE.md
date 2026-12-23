@@ -26,6 +26,13 @@ texture ─► Slint Image (cùng wgpu Device, không chép về RAM) ─► c�
 | Ảnh chụp xử lý lại riêng | Mặt nạ tính đúng cho khung đó, không dùng khử nhiễu theo thời gian nên không bóng mờ |
 | Thu nhỏ cửa sổ = tắt camera; màn ghép = dừng xử lý | Trả CPU/GPU cho máy |
 
+## NPU (thử nghiệm, mặc định tắt)
+- Công tắc "Dùng NPU" ở trang Hiệu năng chuyển việc nền (tìm mặt, tách da và tóc, tách nền) sang NPU Intel. Điểm mốc khuôn mặt, dấu tay và kiểu làm đẹp vẫn ở CPU.
+- Chỉ hiện khi máy có NPU Intel (`sysinfo::npu`) và có `runtime/openvino/` (từ gói `onnxruntime-ep-openvino` 1.9.0 của Intel, giấy phép MIT): `onnxruntime_providers_openvino_plugin.dll`, `openvino.dll`, `openvino_intel_npu_plugin.dll`, `openvino_onnx_frontend.dll`, `tbb12.dll`, `cache.json`, `openvino_runtime.manifest` (42 MB). Thư mục này chưa có trong kho và bộ cài.
+- Thư viện chỉ nạp khi bật. Nạp lỗi thì tự tắt và báo; model nào NPU không nhận thì chạy CPU. Lần đầu driver biên dịch mỗi model 0,5–1,5 giây, các lần sau dưới 0,1 giây.
+- Đã nạp thư viện NPU thì ONNX Runtime tự chọn NPU cho mọi phiên, nên `session()` phải ghi rõ `PreferCPU`.
+- Đo ở 1080p, 30 hình/giây, 2 người: CPU 1,46 → 0,50 nhân; khi xoá phông 1,81 → 0,79 nhân; RAM thêm 80–120 MB. So từng model: `cargo run --release -p pb-engine --example npu_probe -- <ảnh>`.
+
 ## Chiều ảnh camera
 RGB không khai báo chiều hàng (ví dụ Iriun Webcam) thì hỏi dấu của pitch trên bộ đệm 2D, không theo mặc định "từ dưới lên" của Windows: mặc định này làm hình Iriun bị ngược.
 Ngoài ra `Upright` (engine.rs) cho YuNet chấm điểm mặt ở bốn hướng (`Detector::upright`), hướng điểm cao nhất là đứng thẳng: 18/18 ảnh thử đúng.

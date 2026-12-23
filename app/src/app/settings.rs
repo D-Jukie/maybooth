@@ -41,11 +41,13 @@ pub struct Machine {
     pub gpu: String,
     vram: Option<u64>,
     pub ram: Option<u64>,
+    /// NPU app dùng được: có chip và có thư viện đi kèm.
+    pub npu: Option<String>,
 }
 impl Machine {
-    pub fn read(gpu: String) -> Self {
+    pub fn read(gpu: String, runtime: &Path) -> Self {
         let threads = std::thread::available_parallelism().map_or(0, |n| n.get());
-        Self { windows: sysinfo::windows(), cpu: sysinfo::cpu(), threads, board: sysinfo::board(), vram: sysinfo::vram_gb(&gpu), gpu, ram: sysinfo::ram_gb() }
+        Self { windows: sysinfo::windows(), cpu: sysinfo::cpu(), threads, board: sysinfo::board(), vram: sysinfo::vram_gb(&gpu), gpu, ram: sysinfo::ram_gb(), npu: sysinfo::npu().filter(|_| pb_engine::ai::npu_library(runtime).is_file()) }
     }
 }
 
@@ -74,6 +76,10 @@ pub fn wire(ui: &AppWindow) {
     c.on_set_jpg_quality(|q| with_app(|a| a.edit(|s| s.jpg_quality = q.round().clamp(60.0, 100.0))));
     c.on_toggle_save_singles(|| with_app(|a| a.edit(|s| s.save_singles = !s.save_singles)));
     c.on_toggle_auto_save(|| with_app(|a| a.edit(|s| s.auto_save = !s.auto_save)));
+    c.on_toggle_npu(|| with_app(|a| {
+        a.edit(|s| s.npu = !s.npu);
+        a.engine.set_npu(a.npu_on());
+    }));
     c.on_copy_info(|| with_app(|a| {
         let text = a.facts().iter().fold(format!("Mây Booth {} ({})", env!("CARGO_PKG_VERSION"), build_date()), |t, f| t + &format!("\r\n{}: {}", f.0, f.1));
         match arboard::Clipboard::new().and_then(|mut c| c.set_text(text)) {
@@ -212,7 +218,18 @@ impl App {
             c.set_jpg_quality(s.jpg_quality);
             c.set_save_singles(s.save_singles);
             c.set_auto_save(s.auto_save);
+            c.set_npu_available(self.machine.npu.is_some());
+            c.set_npu_name(self.machine.npu.as_deref().unwrap_or_default().into());
+            c.set_npu_on(self.npu_on());
         });
+    }
+    fn npu_on(&self) -> bool {
+        self.store.npu && self.machine.npu.is_some()
+    }
+    pub fn npu_failed(&mut self, why: &str) {
+        eprintln!("NPU: {why}");
+        self.edit(|s| s.npu = false);
+        self.toast(tr("Không dùng được NPU trên máy này. Ứng dụng tiếp tục chạy bằng CPU."), true);
     }
     pub fn init_settings(&mut self) {
         self.config(|c| {
@@ -305,6 +322,7 @@ impl App {
         }
         let fresh = self.store.settings();
         self.engine.update(|s| *s = fresh);
+        self.engine.set_npu(self.npu_on());
         self.forget_backdrop();
         self.coach.on = self.store.pose;
         self.dirty = true;
