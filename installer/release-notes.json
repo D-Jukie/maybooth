@@ -1,4 +1,18 @@
 {
+  "1.5.0": {
+    "vi": [
+      "Zoom và xoay đầu máy ngay ở màn chụp, dành cho DJI Pocket 4 và máy ảnh có hỗ trợ",
+      "Máy yếu xem mượt hơn: hình xem trước tự giảm độ nét khi cần, ảnh chụp vẫn đủ nét",
+      "Chống nhấp nháy đèn, khoá sáng và khoá nét cho webcam có hỗ trợ",
+      "Sửa lỗi app chiếm RAM tăng dần trên máy có card đồ hoạ yếu"
+    ],
+    "en": [
+      "Zoom and turn the camera from the capture screen, for DJI Pocket 4 and other supported cameras",
+      "Smoother on slower PCs: the preview lowers its resolution when needed, photos stay at full resolution",
+      "Anti-flicker, exposure lock and focus lock for webcams that support them",
+      "Fixed memory use growing over time on PCs with slow graphics"
+    ]
+  },
   "1.4.0": {
     "vi": [
       "Thư viện hiệu ứng: bấm dấu + ở Bộ lọc, AR hoặc Dáng để tải thêm đồ mới",
